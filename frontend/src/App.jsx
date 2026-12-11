@@ -1,549 +1,586 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
-import { levels } from './data/level.js'
-import { questions } from './data/questions.js'
 
-const dataStructureTree = [
-  {
-    name: 'Linear',
-    description: 'Elements arranged sequentially',
-    topics: ['Array', 'Queue', 'Stack', 'Linked List', 'String', 'Deque'],
-  },
-  {
-    name: 'Non-Linear',
-    description: 'Elements arranged hierarchically or as networks',
-    topics: ['Tree', 'Graph', 'Trie', 'Hash Table'],
-  },
+const technologies = [
+  { name: 'HTML', icon: '🌐', color: 'orange' },
+  { name: 'CSS', icon: '🎨', color: 'blue' },
+  { name: 'JavaScript', icon: '〈〉', color: 'yellow' },
+  { name: 'React', icon: '⚛', color: 'cyan' },
+  { name: 'Node.js', icon: '‹ ›', color: 'green' },
+  { name: 'MongoDB', icon: '▤', color: 'mint' },
+  { name: 'Java', icon: '☕', color: 'red' },
+  { name: 'Python', icon: '›_', color: 'purple' },
+  { name: 'C++', icon: '‹ ›', color: 'pink' },
+  { name: 'Bootstrap', icon: '▣', color: 'violet' },
 ]
 
-const languages = ['C', 'C++', 'Java', 'Python', 'JavaScript']
+const difficulties = [
+  { name: 'Basic', icon: '🌱', description: 'Start with fundamental concepts', color: 'green' },
+  { name: 'Intermediate', icon: '🚀', description: 'Test your developing skills', color: 'blue' },
+  { name: 'Advanced', icon: '🏆', description: 'Challenge your expertise', color: 'purple' },
+]
+
+const questionBank = {
+  HTML: {
+    Basic: [
+      { question: 'What does HTML stand for?', options: ['Hyper Text Markup Language', 'High Text Machine Language', 'Hyper Transfer Markup Language', 'Home Tool Markup Language'], answer: 0 },
+      { question: 'Which tag is used for the largest heading?', options: ['<head>', '<h6>', '<h1>', '<heading>'], answer: 2 },
+      { question: 'Which tag creates a hyperlink?', options: ['<link>', '<a>', '<href>', '<url>'], answer: 1 },
+      { question: 'Which tag inserts an image?', options: ['<picture>', '<src>', '<image>', '<img>'], answer: 3 },
+      { question: 'Which element creates a paragraph?', options: ['<p>', '<para>', '<text>', '<pg>'], answer: 0 },
+    ],
+    Intermediate: [
+      { question: 'Which attribute provides alternative text for an image?', options: ['title', 'alt', 'src', 'name'], answer: 1 },
+      { question: 'Which element is used for a table row?', options: ['<td>', '<th>', '<tr>', '<table-row>'], answer: 2 },
+      { question: 'Which input type hides entered characters?', options: ['text', 'hidden', 'secure', 'password'], answer: 3 },
+      { question: 'Which element represents navigation links?', options: ['<nav>', '<navigate>', '<links>', '<menuitem>'], answer: 0 },
+      { question: 'Which attribute makes a form field mandatory?', options: ['validate', 'required', 'must', 'mandatory'], answer: 1 },
+    ],
+    Advanced: [
+      { question: 'Which attribute associates a label with a form control?', options: ['name', 'target', 'for', 'control'], answer: 2 },
+      { question: 'Which element is used to embed another webpage?', options: ['<frame>', '<embed-page>', '<window>', '<iframe>'], answer: 3 },
+      { question: 'Which attribute helps defer script execution until HTML parsing is complete?', options: ['defer', 'async-only', 'delay', 'wait'], answer: 0 },
+      { question: 'Which element provides a caption for a figure?', options: ['<caption>', '<figcaption>', '<summary>', '<legend>'], answer: 1 },
+      { question: 'Which attribute specifies that an input must match a pattern?', options: ['match', 'validate', 'pattern', 'regex'], answer: 2 },
+    ],
+  },
+  CSS: {
+    Basic: [
+      { question: 'What does CSS stand for?', options: ['Creative Style Sheets', 'Cascading Style Sheets', 'Computer Style Syntax', 'Colorful Style Sheets'], answer: 1 },
+      { question: 'Which property changes text color?', options: ['font-color', 'text-color', 'color', 'foreground'], answer: 2 },
+      { question: 'Which symbol selects a class?', options: ['.', '#', '*', '&'], answer: 0 },
+      { question: 'Which property changes background color?', options: ['background-color', 'color-fill', 'bgcolor', 'background-style'], answer: 0 },
+      { question: 'Which property controls text size?', options: ['text-size', 'font-size', 'font-style', 'size'], answer: 1 },
+    ],
+    Intermediate: [
+      { question: 'Which layout system is one-dimensional?', options: ['Grid', 'Table', 'Flexbox', 'Float'], answer: 2 },
+      { question: 'What does z-index control?', options: ['Text size', 'Stacking order', 'Transparency', 'Spacing'], answer: 1 },
+      { question: 'Which unit is relative to the root font size?', options: ['em', 'px', 'rem', 'vh'], answer: 2 },
+      { question: 'Which property adds space inside an element border?', options: ['margin', 'padding', 'gap', 'outline'], answer: 1 },
+      { question: 'Which pseudo-class applies when a pointer is over an element?', options: [':focus', ':active', ':hover', ':visited'], answer: 2 },
+    ],
+    Advanced: [
+      { question: 'Which CSS feature defines reusable custom properties?', options: ['CSS variables', 'Mixins', 'Imports', 'Selectors'], answer: 0 },
+      { question: 'What does minmax() commonly do in CSS Grid?', options: ['Sets two colors', 'Defines a size range', 'Creates animation', 'Sets margins'], answer: 1 },
+      { question: 'Which rule defines keyframes for animation?', options: ['@media', '@import', '@keyframes', '@supports'], answer: 2 },
+      { question: 'Which selector has the highest specificity?', options: ['Element selector', 'Class selector', 'ID selector', 'Universal selector'], answer: 2 },
+      { question: 'What does the contain property help with?', options: ['Layout and rendering isolation', 'Font loading', 'Text wrapping', 'Color inheritance'], answer: 0 },
+    ],
+  },
+  JavaScript: {
+    Basic: [
+      { question: 'Which keyword declares a variable that can be reassigned?', options: ['const', 'let', 'fixed', 'static'], answer: 1 },
+      { question: 'What is the type of "Hello"?', options: ['Number', 'Boolean', 'String', 'Object'], answer: 2 },
+      { question: 'Which operator checks strict equality?', options: ['=', '==', '===', '!='], answer: 2 },
+      { question: 'Which method displays a message in the console?', options: ['console.log()', 'print()', 'echo()', 'display()'], answer: 0 },
+      { question: 'Which value represents an intentional absence of value?', options: ['0', 'null', '" "', 'true'], answer: 1 },
+    ],
+    Intermediate: [
+      { question: 'Which array method creates a new array by transforming elements?', options: ['forEach()', 'map()', 'push()', 'pop()'], answer: 1 },
+      { question: 'What does JSON.parse() do?', options: ['Converts an object to JSON', 'Parses JSON text into a value', 'Deletes JSON', 'Validates HTML'], answer: 1 },
+      { question: 'Which keyword handles errors in a try block?', options: ['catch', 'error', 'throw', 'finally'], answer: 0 },
+      { question: 'What does === compare?', options: ['Only values', 'Only types', 'Value and type', 'Object size'], answer: 2 },
+      { question: 'Which method adds an item to the end of an array?', options: ['shift()', 'push()', 'unshift()', 'slice()'], answer: 1 },
+    ],
+    Advanced: [
+      { question: 'What is a closure?', options: ['A loop', 'A function retaining access to its lexical scope', 'A class constructor', 'A browser event'], answer: 1 },
+      { question: 'Which method waits for all promises to settle successfully or fail?', options: ['Promise.all()', 'Promise.race()', 'Promise.resolve()', 'Promise.any()'], answer: 0 },
+      { question: 'What does the event loop coordinate?', options: ['CSS rendering only', 'Synchronous code and queued asynchronous callbacks', 'Database tables', 'HTML tags'], answer: 1 },
+      { question: 'What does Object.freeze() do?', options: ['Deletes an object', 'Prevents changes to an object itself', 'Copies an object deeply', 'Converts it to JSON'], answer: 1 },
+      { question: 'What is the result of typeof null?', options: ['null', 'undefined', 'object', 'boolean'], answer: 2 },
+    ],
+  },
+}
+
+const fallbackQuestions = {
+  Basic: [
+    { question: 'Which of these is a programming language or technology?', options: ['A programming technology', 'A type of monitor', 'A keyboard key', 'A file cabinet'], answer: 0 },
+    { question: 'What is the main purpose of learning programming?', options: ['Only browsing websites', 'Giving instructions to computers', 'Charging a battery', 'Printing paper'], answer: 1 },
+    { question: 'What does debugging mean?', options: ['Finding and fixing errors', 'Deleting all files', 'Changing a monitor', 'Installing a keyboard'], answer: 0 },
+    { question: 'What is a variable commonly used for?', options: ['Storing a value', 'Cooling a computer', 'Displaying a cable', 'Formatting a screen'], answer: 0 },
+    { question: 'Which is a good coding practice?', options: ['Use unclear names', 'Never test code', 'Use meaningful names', 'Ignore errors'], answer: 2 },
+  ],
+  Intermediate: [
+    { question: 'Why are functions useful?', options: ['They repeat reusable logic', 'They turn off a computer', 'They replace all data', 'They remove the need to test'], answer: 0 },
+    { question: 'What is an array generally used for?', options: ['Storing a collection of values', 'Styling a page', 'Connecting a monitor', 'Compressing a battery'], answer: 0 },
+    { question: 'What is an API?', options: ['A way for software systems to communicate', 'A computer screen', 'A programming font', 'A storage cable'], answer: 0 },
+    { question: 'What is version control used for?', options: ['Tracking changes in files', 'Increasing screen brightness', 'Cleaning a keyboard', 'Measuring CPU temperature'], answer: 0 },
+    { question: 'What is a loop used for?', options: ['Repeating instructions', 'Deleting a program', 'Changing hardware', 'Opening a browser only'], answer: 0 },
+  ],
+  Advanced: [
+    { question: 'What is algorithmic complexity used to describe?', options: ['Resource growth as input size changes', 'The color of code', 'Monitor resolution', 'File naming style'], answer: 0 },
+    { question: 'What is recursion?', options: ['A function calling itself', 'A CSS color', 'A database backup', 'A hardware port'], answer: 0 },
+    { question: 'What is a race condition?', options: ['A result depending on timing of concurrent operations', 'A syntax color', 'A slow monitor', 'A file extension'], answer: 0 },
+    { question: 'What is unit testing?', options: ['Testing individual pieces of software', 'Testing a power supply only', 'Measuring screen size', 'Testing internet speed'], answer: 0 },
+    { question: 'What does scalability describe?', options: ['Ability to handle increased workload', 'The font size of code', 'The number of keyboard keys', 'A file format'], answer: 0 },
+  ],
+}
+
+function loadStorage(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key)
+    return saved ? JSON.parse(saved) : fallback
+  } catch {
+    return fallback
+  }
+}
 
 function App() {
-  const [page, setPage] = useState('auth')
-  const [authMode, setAuthMode] = useState('signup')
+  const [page, setPage] = useState('home')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [authMode, setAuthMode] = useState('login')
+  const [users, setUsers] = useState(() => loadStorage('cq_users', []))
+  const [currentUser, setCurrentUser] = useState(() => loadStorage('cq_currentUser', null))
+  const [results, setResults] = useState(() => loadStorage('cq_results', []))
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [authError, setAuthError] = useState('')
 
-  const [dsOpen, setDsOpen] = useState(true)
-  const [openCategory, setOpenCategory] = useState('')
-
-  const [selectedTopic, setSelectedTopic] = useState('')
-  const [selectedLanguage, setSelectedLanguage] = useState('')
-  const [selectedLevel, setSelectedLevel] = useState(null)
-  const [selectedTest, setSelectedTest] = useState('')
-
+  const [selectedTechnology, setSelectedTechnology] = useState('')
+  const [selectedDifficulty, setSelectedDifficulty] = useState('Basic')
+  const [questions, setQuestions] = useState([])
   const [answers, setAnswers] = useState({})
   const [questionIndex, setQuestionIndex] = useState(0)
-  const [score, setScore] = useState(null)
+  const [timeLeft, setTimeLeft] = useState(120)
+  const [lastScore, setLastScore] = useState(null)
 
-  const selectedQuestions = selectedTest
-    ? questions[selectedTest] || []
-    : []
+  useEffect(() => {
+    localStorage.setItem('cq_users', JSON.stringify(users))
+  }, [users])
 
-  const currentQuestion = selectedQuestions[questionIndex]
+  useEffect(() => {
+    localStorage.setItem('cq_currentUser', JSON.stringify(currentUser))
+  }, [currentUser])
+
+  useEffect(() => {
+    localStorage.setItem('cq_results', JSON.stringify(results))
+  }, [results])
+
+  useEffect(() => {
+    if (page !== 'quiz') return
+    if (timeLeft <= 0) {
+      finishQuiz()
+      return
+    }
+
+    const timer = setInterval(() => {
+      setTimeLeft(previous => previous - 1)
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [page, timeLeft])
+
+  const currentQuestion = questions[questionIndex]
+  const userResults = results.filter(result => result.email === currentUser?.email)
+
+  function openTechnology(technology) {
+    setSelectedTechnology(technology)
+    setSidebarOpen(false)
+    setPage(currentUser ? 'difficulty' : 'auth')
+    setAuthMode('login')
+  }
 
   function handleAuth(event) {
     event.preventDefault()
+    setAuthError('')
 
-    if (!email.trim() || !password.trim()) {
-      alert('Please enter your email and password.')
+    if (authMode === 'signup') {
+      if (!name.trim()) {
+        setAuthError('Please enter your name.')
+        return
+      }
+
+      if (users.some(user => user.email.toLowerCase() === email.toLowerCase())) {
+        setAuthError('An account with this email already exists.')
+        return
+      }
+
+      const newUser = { name: name.trim(), email: email.trim().toLowerCase(), password }
+      setUsers(previous => [...previous, newUser])
+      setCurrentUser({ name: newUser.name, email: newUser.email })
+      setPage('dashboard')
       return
     }
 
-    if (password.length < 8) {
-      alert('Password must contain at least 8 characters.')
+    const existingUser = users.find(
+      user => user.email.toLowerCase() === email.trim().toLowerCase() && user.password === password
+    )
+
+    if (!existingUser) {
+      setAuthError('Invalid email or password. Please register first if you are new.')
       return
     }
 
-    if (authMode === 'signup' && !name.trim()) {
-      alert('Please enter your name.')
-      return
-    }
-
-    setPage('topics')
+    setCurrentUser({ name: existingUser.name, email: existingUser.email })
+    setPage('dashboard')
   }
 
-  function chooseTopic(topic) {
-    setSelectedTopic(topic)
-    setSelectedLanguage('')
-    setSelectedLevel(null)
-    setSelectedTest('')
+  function logout() {
+    setCurrentUser(null)
+    localStorage.removeItem('cq_currentUser')
+    setPage('home')
+  }
+
+  function beginQuiz(difficulty) {
+    const bank = questionBank[selectedTechnology] || fallbackQuestions
+    const selectedQuestions = bank[difficulty] || fallbackQuestions[difficulty]
+
+    setSelectedDifficulty(difficulty)
+    setQuestions(selectedQuestions)
     setAnswers({})
-    setScore(null)
-    setPage('languages')
-  }
-
-  function chooseLanguage(language) {
-    setSelectedLanguage(language)
-    setSelectedLevel(null)
-    setPage('levels')
-  }
-
-  function chooseLevel(level) {
-    if (level.locked) return
-
-    setSelectedLevel(level)
-    setSelectedTest('')
-    setAnswers({})
-    setScore(null)
     setQuestionIndex(0)
-  }
-
-  function startTest(test) {
-    setSelectedTest(test)
-    setAnswers({})
-    setScore(null)
-    setQuestionIndex(0)
+    setTimeLeft(120)
+    setLastScore(null)
     setPage('quiz')
   }
 
-  function selectAnswer(option) {
-    setAnswers(previous => ({
-      ...previous,
-      [currentQuestion.id]: option,
-    }))
-    setScore(null)
-  }
+  function finishQuiz() {
+    if (page !== 'quiz' || !questions.length) return
 
-  function submitQuiz() {
-    const allAnswered = selectedQuestions.every(
-      question => answers[question.id] !== undefined
+    const correct = questions.reduce(
+      (total, question, index) => total + (answers[index] === question.answer ? 1 : 0),
+      0
     )
 
-    if (!allAnswered) {
-      alert('Please answer all questions before submitting.')
-      return
+    const result = {
+      id: Date.now(),
+      name: currentUser?.name || 'Guest',
+      email: currentUser?.email || '',
+      technology: selectedTechnology,
+      difficulty: selectedDifficulty,
+      score: correct,
+      total: questions.length,
+      percentage: Math.round((correct / questions.length) * 100),
+      date: new Date().toLocaleString(),
     }
 
-    const total = selectedQuestions.filter(
-      question => answers[question.id] === question.answer
-    ).length
-
-    setScore(total)
+    setLastScore(result)
+    setResults(previous => [result, ...previous])
     setPage('result')
   }
 
   function goBack() {
-    if (page === 'topics') setPage('auth')
-    else if (page === 'languages') setPage('topics')
-    else if (page === 'levels') setPage('languages')
-    else if (page === 'quiz') setPage('levels')
-    else if (page === 'result') setPage('levels')
+    if (page === 'auth') setPage('home')
+    else if (page === 'dashboard') setPage('home')
+    else if (page === 'difficulty') setPage('dashboard')
+    else if (page === 'quiz') setPage('difficulty')
+    else if (page === 'result') setPage('dashboard')
+    else if (page === 'results') setPage('dashboard')
   }
 
-  function restart() {
-    setSelectedLevel(null)
-    setSelectedTest('')
-    setAnswers({})
-    setQuestionIndex(0)
-    setScore(null)
-    setPage('levels')
+  function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60)
+    const remaining = seconds % 60
+    return `${String(minutes).padStart(2, '0')}:${String(remaining).padStart(2, '0')}`
   }
 
   return (
-    <main className="app-container">
+    <div className="app-shell">
+      <header className="top-navbar">
+        <button className="brand" onClick={() => setPage('home')}>
+          <span className="brand-logo">⌘</span>
+          <span>
+            <strong>CodeQuest</strong>
+            <small>Learn. Practice. Improve.</small>
+          </span>
+        </button>
 
-      <header className="app-header">
-        <div className="brand-icon">⌘</div>
-        <div>
-          <h1>CodeQuest</h1>
-          <p>Learn. Practice. Improve.</p>
-        </div>
+        <nav className="nav-links">
+          {currentUser ? (
+            <>
+              <button onClick={() => setPage('results')}>My Results</button>
+              <span className="nav-user">Hi, {currentUser.name.split(' ')[0]}</span>
+              <button className="nav-login" onClick={logout}>Logout</button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setPage('auth')}>My Results</button>
+              <button className="nav-login" onClick={() => { setAuthMode('login'); setPage('auth') }}>Login</button>
+            </>
+          )}
+
+          <button className="menu-toggle" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle menu">
+            {sidebarOpen ? '✕' : '☰'}
+          </button>
+        </nav>
       </header>
 
-      {page !== 'auth' && (
-        <button className="back-button" onClick={goBack}>
-          ← Back
-        </button>
-      )}
-
-      {/* LOGIN / SIGN UP */}
-      {page === 'auth' && (
-        <section className="panel auth-panel">
-          <div className="section-icon">✦</div>
-
-          <h2>
-            {authMode === 'login'
-              ? 'Welcome Back!'
-              : 'Create Your Account'}
-          </h2>
-
-          <p>
-            {authMode === 'login'
-              ? 'Login to continue your learning journey.'
-              : 'Sign up and begin your coding journey.'}
-          </p>
-
-          <form onSubmit={handleAuth}>
-            {authMode === 'signup' && (
-              <input
-                type="text"
-                placeholder="Enter your name"
-                value={name}
-                onChange={event => setName(event.target.value)}
-                required
-              />
-            )}
-
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={event => setEmail(event.target.value)}
-              required
-            />
-
-            <input
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={event => setPassword(event.target.value)}
-              minLength={8}
-              required
-            />
-
-            <button className="primary-button" type="submit">
-              {authMode === 'login' ? 'Login →' : 'Create Account →'}
-            </button>
-          </form>
-
-          <p className="switch-auth">
-            {authMode === 'login'
-              ? "Don't have an account?"
-              : 'Already have an account?'}
-
-            <button
-              type="button"
-              className="text-button"
-              onClick={() =>
-                setAuthMode(authMode === 'login' ? 'signup' : 'login')
-              }
-            >
-              {authMode === 'login' ? 'Sign Up' : 'Login'}
-            </button>
-          </p>
-        </section>
-      )}
-
-      {/* DSA TREE */}
-      {page === 'topics' && (
-        <section className="panel tree-panel">
-          <div className="section-heading">
-            <span className="section-icon">⌘</span>
-            <div>
-              <h2>Explore Data Structures</h2>
-              <p>Follow the tree and choose a topic to practise.</p>
-            </div>
-          </div>
-
-          <div className="dsa-tree">
-
-            {/* ROOT */}
-            <div className="tree-root-row">
-              <div className="tree-root">
-                <span>✦</span>
-                <strong>DSA</strong>
-                <small>Data Structures & Algorithms</small>
+      {sidebarOpen && (
+        <>
+          <button className="menu-overlay" onClick={() => setSidebarOpen(false)} aria-label="Close menu" />
+          <aside className="technology-sidebar">
+            <div className="sidebar-heading">
+              <div>
+                <h2>Explore Technologies</h2>
+                <p>Choose a topic to get started</p>
               </div>
+              <button className="sidebar-close" onClick={() => setSidebarOpen(false)}>✕</button>
             </div>
 
-            {/* DS BRANCH */}
-            <div className="tree-main-branch">
-              <div className="tree-stem" />
+            <div className="technology-list">
+              {technologies.map(technology => (
+                <button
+                  key={technology.name}
+                  className={`technology-item ${selectedTechnology === technology.name ? 'active' : ''}`}
+                  onClick={() => openTechnology(technology.name)}
+                >
+                  <span className={`technology-icon ${technology.color}`}>{technology.icon}</span>
+                  <span className="technology-name">{technology.name}</span>
+                  <span className="technology-arrow">›</span>
+                </button>
+              ))}
+            </div>
 
-              <button
-                className="tree-main-node"
-                onClick={() => setDsOpen(!dsOpen)}
-                aria-expanded={dsOpen}
-              >
-                <span className="node-icon">▦</span>
-                <span>
-                  <strong>Data Structures (DS)</strong>
-                  <small>Explore different data structures</small>
-                </span>
-                <span className="expand-icon">
-                  {dsOpen ? '−' : '+'}
-                </span>
-              </button>
+            <div className="sidebar-footer">
+              <p>Master your skills one quiz at a time</p>
+              <strong>Keep Learning, Keep Growing!</strong>
+            </div>
+          </aside>
+        </>
+      )}
 
-              {dsOpen && (
-                <div className="category-branches">
-                  {dataStructureTree.map(category => {
-                    const isOpen = openCategory === category.name
+      <main className="page-container">
+        {page === 'home' && (
+          <>
+            <section className="welcome-section">
+              <div className="welcome-decoration">?</div>
+              <div className="welcome-content">
+                <span className="welcome-label">WELCOME TO CODEQUEST</span>
+                <h1>Test Your Knowledge.<br />Level Up Your Skills.</h1>
+                <p>Challenge yourself with interactive quizzes across different programming languages and technologies. Learn at your own pace and track your progress.</p>
+                <button className="primary-button" onClick={() => setSidebarOpen(true)}>Explore Quizzes →</button>
+              </div>
+            </section>
 
-                    return (
-                      <div className="category-branch" key={category.name}>
-                        <div className="category-row">
-                          <span className="branch-connector" />
+            <section className="features-section">
+              <h2 className="section-heading-title">✦ Why Choose CodeQuest?</h2>
+              <div className="feature-grid">
+                <article className="feature-card feature-blue">
+                  <span className="feature-icon">🏆</span>
+                  <h3>Multiple Technologies</h3>
+                  <p>Explore quizzes covering HTML, CSS, JavaScript, React, Python and more.</p>
+                </article>
+                <article className="feature-card feature-purple">
+                  <span className="feature-icon">⚡</span>
+                  <h3>Three Difficulty Levels</h3>
+                  <p>Start with Basic questions and gradually challenge yourself with advanced topics.</p>
+                </article>
+                <article className="feature-card feature-green">
+                  <span className="feature-icon">◎</span>
+                  <h3>Instant Feedback</h3>
+                  <p>Get detailed results and performance analysis after completing your quizzes.</p>
+                </article>
+              </div>
+            </section>
 
-                          <button
-                            className={`category-node ${
-                              isOpen ? 'category-active' : ''
-                            }`}
-                            onClick={() =>
-                              setOpenCategory(isOpen ? '' : category.name)
-                            }
-                            aria-expanded={isOpen}
-                          >
-                            <span className="category-symbol">
-                              {category.name === 'Linear' ? '☰' : '⑂'}
-                            </span>
+            <div className="bottom-message">✧ Select any technology to begin your learning adventure!</div>
+          </>
+        )}
 
-                            <span className="category-info">
-                              <strong>{category.name}</strong>
-                              <small>{category.description}</small>
-                            </span>
+        {page === 'auth' && (
+          <section className="content-card auth-card">
+            <div className="large-icon">✦</div>
+            <span className="welcome-label">YOUR LEARNING JOURNEY STARTS HERE</span>
+            <h1>{authMode === 'login' ? 'Welcome Back!' : 'Create Your Account'}</h1>
+            <p>{authMode === 'login' ? 'Login to continue your learning journey.' : 'Register to start practising and tracking your progress.'}</p>
 
-                            <span className="expand-icon">
-                              {isOpen ? '−' : '+'}
-                            </span>
-                          </button>
-                        </div>
-
-                        {isOpen && (
-                          <div className="topic-branches">
-                            {category.topics.map((topic, index) => (
-                              <div className="topic-row" key={topic}>
-                                <span className="topic-connector" />
-
-                                <button
-                                  className="topic-node"
-                                  onClick={() => chooseTopic(topic)}
-                                >
-                                  <span className="topic-number">
-                                    {String(index + 1).padStart(2, '0')}
-                                  </span>
-
-                                  <span>{topic}</span>
-
-                                  <span className="topic-arrow">→</span>
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
+            <form className="auth-form" onSubmit={handleAuth}>
+              {authMode === 'signup' && (
+                <label>
+                  Full name
+                  <input value={name} onChange={event => setName(event.target.value)} placeholder="Enter your name" required />
+                </label>
               )}
-            </div>
-          </div>
+              <label>
+                Email address
+                <input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="Enter your email" required />
+              </label>
+              <label>
+                Password
+                <input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" minLength={6} required />
+              </label>
 
-          <div className="tree-note">
-            <span>💡</span>
-            <p>
-              Select a category to explore its topics. Choose any topic
-              to continue your learning journey.
-            </p>
-          </div>
-        </section>
-      )}
+              {authError && <p className="form-error">{authError}</p>}
 
-      {/* LANGUAGE SELECTION */}
-      {page === 'languages' && (
-        <section className="panel">
-          <div className="section-icon">💻</div>
-          <h2>Choose Programming Language</h2>
-          <p>
-            Selected topic: <strong>{selectedTopic}</strong>
-          </p>
-
-          <div className="choice-grid">
-            {languages.map(language => (
-              <button
-                className="choice-button"
-                key={language}
-                onClick={() => chooseLanguage(language)}
-              >
-                {language}
-                <span>→</span>
+              <button className="primary-button full-button" type="submit">
+                {authMode === 'login' ? 'Login →' : 'Create Account →'}
               </button>
-            ))}
-          </div>
-        </section>
-      )}
+            </form>
 
-      {/* LEVEL SELECTION */}
-      {page === 'levels' && (
-        <section className="panel tree-panel">
-          <h2>Choose Your Learning Path</h2>
+            <p className="auth-switch">
+              {authMode === 'login' ? "Don't have an account?" : 'Already have an account?'}
+              <button onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError('') }}>
+                {authMode === 'login' ? 'Sign Up' : 'Login'}
+              </button>
+            </p>
+            <button className="back-link" onClick={goBack}>← Back to Home</button>
+          </section>
+        )}
 
-          <p>
-            Topic: <strong>{selectedTopic}</strong>
-            {' · '}
-            Language: <strong>{selectedLanguage}</strong>
-          </p>
-
-          <p className="tree-instruction">
-            Choose your starting level, then select a test.
-          </p>
-
-          <div className="learning-tree">
-            {levels.map((level, index) => {
-              const isSelected = selectedLevel?.id === level.id
-
-              return (
-                <div className="tree-level" key={level.id}>
-                  <button
-                    className={`tree-level-card ${
-                      isSelected ? 'active-level' : ''
-                    }`}
-                    disabled={level.locked}
-                    onClick={() => chooseLevel(level)}
-                  >
-                    <span className="tree-level-number">
-                      {level.locked ? '🔒' : index + 1}
-                    </span>
-
-                    <span className="tree-level-info">
-                      <strong>{level.name}</strong>
-                      <small>{level.description}</small>
-                    </span>
-
-                    <span className="tree-level-arrow">
-                      {level.locked ? 'Locked' : isSelected ? '✓ Selected' : '→'}
-                    </span>
-                  </button>
-
-                  {isSelected && (
-                    <div className="level-tests">
-                      <h3>Available Tests</h3>
-
-                      {level.tests.map(test => (
-                        <button
-                          className="test-card"
-                          key={test}
-                          onClick={() => startTest(test)}
-                        >
-                          <span>▶</span>
-                          <strong>{test}</strong>
-                          <span>Start Quiz →</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* QUIZ */}
-      {page === 'quiz' && (
-        <section className="panel quiz-panel">
-          <h2>{selectedTest}</h2>
-
-          <p>
-            {selectedTopic} · {selectedLanguage} · {selectedLevel?.name}
-          </p>
-
-          {selectedQuestions.length > 0 && currentQuestion ? (
-            <>
-              <div className="quiz-progress">
-                Question {questionIndex + 1} of {selectedQuestions.length}
+        {page === 'dashboard' && (
+          <>
+            <section className="dashboard-welcome">
+              <span className="welcome-label">STUDENT DASHBOARD</span>
+              <h1>Welcome, {currentUser?.name}! 👋</h1>
+              <p>Choose a technology and start improving your skills.</p>
+              <div className="dashboard-stats">
+                <div><strong>{userResults.length}</strong><span>Quizzes completed</span></div>
+                <div><strong>{userResults.length ? Math.round(userResults.reduce((sum, item) => sum + item.percentage, 0) / userResults.length) + '%' : '—'}</strong><span>Average score</span></div>
+                <div><strong>{technologies.length}</strong><span>Technologies</span></div>
               </div>
+            </section>
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{
-                    width: `${
-                      ((questionIndex + 1) / selectedQuestions.length) * 100
-                    }%`,
-                  }}
-                />
-              </div>
-
-              <h3 className="question-text">
-                {currentQuestion.question}
-              </h3>
-
-              <div className="options-list">
-                {currentQuestion.options.map((option, index) => (
-                  <button
-                    key={index}
-                    className={`option-button ${
-                      answers[currentQuestion.id] === option ? 'selected' : ''
-                    }`}
-                    onClick={() => selectAnswer(option)}
-                  >
-                    <span>{String.fromCharCode(65 + index)}.</span>
-                    {option}
+            <section className="technology-section">
+              <h2>Choose Your Technology</h2>
+              <p>Select a topic to see its available difficulty levels.</p>
+              <div className="technology-grid">
+                {technologies.map(technology => (
+                  <button className="technology-card" key={technology.name} onClick={() => { setSelectedTechnology(technology.name); setPage('difficulty') }}>
+                    <span className={`technology-icon ${technology.color}`}>{technology.icon}</span>
+                    <strong>{technology.name}</strong>
+                    <span className="card-arrow">Start learning →</span>
                   </button>
                 ))}
               </div>
+            </section>
+          </>
+        )}
 
-              <div className="quiz-navigation">
-                <button
-                  className="secondary-button"
-                  onClick={() => setQuestionIndex(questionIndex - 1)}
-                  disabled={questionIndex === 0}
-                >
-                  ← Previous
+        {page === 'difficulty' && (
+          <section className="content-card">
+            <span className="welcome-label">SELECT YOUR CHALLENGE</span>
+            <h1>{selectedTechnology} Quiz</h1>
+            <p>Choose a difficulty level to begin your quiz.</p>
+            <div className="difficulty-grid">
+              {difficulties.map(level => (
+                <button className={`difficulty-card ${level.color}`} key={level.name} onClick={() => beginQuiz(level.name)}>
+                  <span>{level.icon}</span>
+                  <h2>{level.name}</h2>
+                  <p>{level.description}</p>
+                  <strong>Start Quiz →</strong>
                 </button>
-
-                {questionIndex < selectedQuestions.length - 1 ? (
-                  <button
-                    className="primary-button"
-                    onClick={() => setQuestionIndex(questionIndex + 1)}
-                  >
-                    Next →
-                  </button>
-                ) : (
-                  <button
-                    className="primary-button"
-                    onClick={submitQuiz}
-                  >
-                    Submit Quiz
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="empty-questions">
-              <h3>Questions are being prepared!</h3>
-              <p>No questions are currently available for this test.</p>
-              <button className="primary-button" onClick={goBack}>
-                Back to Learning Path
-              </button>
+              ))}
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* RESULTS */}
-      {page === 'result' && (
-        <section className="panel result-panel">
-          <div className="section-icon">🏆</div>
-          <h2>Quiz Completed!</h2>
-          <p>Your result for {selectedTest}</p>
+        {page === 'quiz' && currentQuestion && (
+          <section className="content-card quiz-card">
+            <div className="quiz-topline">
+              <div>
+                <span className="welcome-label">{selectedTechnology} · {selectedDifficulty}</span>
+                <h1>Knowledge Check</h1>
+              </div>
+              <div className={`timer ${timeLeft <= 20 ? 'timer-warning' : ''}`}>◷ {formatTime(timeLeft)}</div>
+            </div>
 
-          <h1 className="score">
-            {score} / {selectedQuestions.length}
-          </h1>
+            <div className="quiz-progress-label">
+              <span>Question {questionIndex + 1} of {questions.length}</span>
+              <span>{Math.round(((questionIndex + 1) / questions.length) * 100)}%</span>
+            </div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }} />
+            </div>
 
-          <p>Correct answers: {score}</p>
-          <p>Incorrect answers: {selectedQuestions.length - score}</p>
+            <h2 className="question-text">{currentQuestion.question}</h2>
 
-          <button className="primary-button" onClick={restart}>
-            Return to Learning Path →
-          </button>
-        </section>
-      )}
+            <div className="options-list">
+              {currentQuestion.options.map((option, index) => (
+                <button
+                  key={index}
+                  className={`option-button ${answers[questionIndex] === index ? 'selected' : ''}`}
+                  onClick={() => setAnswers(previous => ({ ...previous, [questionIndex]: index }))}
+                >
+                  <span className="option-letter">{String.fromCharCode(65 + index)}</span>
+                  {option}
+                </button>
+              ))}
+            </div>
 
-      <footer>
+            <div className="quiz-navigation">
+              <button className="secondary-button" disabled={questionIndex === 0} onClick={() => setQuestionIndex(previous => previous - 1)}>← Previous</button>
+              {questionIndex < questions.length - 1 ? (
+                <button className="primary-button" onClick={() => setQuestionIndex(previous => previous + 1)}>Next Question →</button>
+              ) : (
+                <button className="primary-button" onClick={finishQuiz}>Submit Quiz ✓</button>
+              )}
+            </div>
+            <p className="answered-count">{Object.keys(answers).length} of {questions.length} questions answered</p>
+          </section>
+        )}
+
+        {page === 'result' && lastScore && (
+          <section className="content-card result-card">
+            <div className="large-icon">🏆</div>
+            <span className="welcome-label">QUIZ COMPLETED</span>
+            <h1>Well done, {currentUser?.name}!</h1>
+            <p>Your {selectedTechnology} {selectedDifficulty} quiz result</p>
+            <div className="score-circle">
+              <strong>{lastScore.percentage}%</strong>
+              <span>Your Score</span>
+            </div>
+            <div className="result-stats">
+              <div><strong>{lastScore.score}</strong><span>Correct</span></div>
+              <div><strong>{lastScore.total - lastScore.score}</strong><span>Incorrect</span></div>
+              <div><strong>{lastScore.total}</strong><span>Total</span></div>
+            </div>
+            <div className="result-actions">
+              <button className="primary-button" onClick={() => setPage('dashboard')}>Back to Dashboard</button>
+              <button className="secondary-button" onClick={() => setPage('results')}>View My Results</button>
+            </div>
+          </section>
+        )}
+
+        {page === 'results' && (
+          <section className="content-card results-card">
+            <span className="welcome-label">YOUR LEARNING PROGRESS</span>
+            <h1>My Quiz Results</h1>
+            <p>Review your previous quiz attempts.</p>
+
+            {userResults.length === 0 ? (
+              <div className="empty-state">
+                <span>📚</span>
+                <h2>No quizzes completed yet</h2>
+                <p>Choose a technology and complete your first quiz.</p>
+                <button className="primary-button" onClick={() => setPage('dashboard')}>Explore Technologies</button>
+              </div>
+            ) : (
+              <div className="results-list">
+                {userResults.map(result => (
+                  <article className="result-row" key={result.id}>
+                    <div>
+                      <strong>{result.technology} · {result.difficulty}</strong>
+                      <small>{result.date}</small>
+                    </div>
+                    <span>{result.score}/{result.total}</span>
+                    <strong className="result-percentage">{result.percentage}%</strong>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+
+      <footer className="home-footer">
         <p>CodeQuest © 2026 <span>♥</span></p>
+        <p>Learn something new every day.</p>
+        <small>Frontend demonstration · Data stored in this browser</small>
       </footer>
-    </main>
+    </div>
   )
 }
 
 export default App
+
+
+
+
+
+
+
 
 
 

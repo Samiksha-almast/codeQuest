@@ -1,128 +1,174 @@
-import mongoose from 'mongoose';
-import User from '../models/userModels.js';
-import validator from 'validator';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs'
+import jwt from 'jsonwebtoken'
+import validator from 'validator'
+import User from '../models/userModels.js'
+import { authCookieName, authCookieOptions, clearAuthCookie } from '../config/authCookie.js'
 
-const TOKEN_EXPIRE_IN = '24h';
-const JWT_SECRET = process.env.JWT_SECRET;
+const TOKEN_EXPIRE_IN = '24h'
+const MIN_PASSWORD_LENGTH = 8
+const MAX_PASSWORD_BYTES = 72
 
-export async function register(req, res) {
-    try {
-        const { name, email, password } = req.body;
+function getJwtSecret() {
+    const secret = process.env.JWT_SECRET
+    if (!secret || Buffer.byteLength(secret, 'utf8') < 32) {
+        throw new Error('JWT_SECRET must be configured with at least 32 bytes')
+    }
+    return secret
+}
 
-        if (!name || !email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: 'Please provide all required fields',
-            });
-        }
+function setSessionCookie(res, userId) {
+    const token = jwt.sign({ id: userId }, getJwtSecret(), { expiresIn: TOKEN_EXPIRE_IN })
+    res.cookie(authCookieName, token, authCookieOptions())
+}
 
-        if (!validator.isEmail(email)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid email format',
-            });
-        }
-
-        if (!JWT_SECRET) {
-            return res.status(500).json({
-                success: false,
-                message: 'JWT secret is not configured',
-            });
-        }
-
-        const exists = await User.findOne({ email }).lean();
-
-        if (exists) {
-            return res.status(400).json({
-                success: false,
-                message: 'Email already exists',
-            });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const user = await User.create({
-            _id: new mongoose.Types.ObjectId(),
-            name,
-            email,
-            password: hashedPassword,
-        });
-
-        const token = jwt.sign(
-            { id: user._id.toString() },
-            JWT_SECRET,
-            { expiresIn: TOKEN_EXPIRE_IN },
-        );
-
-        return res.status(201).json({
-            success: true,
-            message: 'User registered successfully',
-            token,
-            user: {
-                id: user._id.toString(),
-                name: user.name,
-                email: user.email,
-            },
-        });
-    } catch (err) {
-        console.error('Error in register:', err);
-        return res.status(500).json({
-            success: false,
-            message: 'Internal server error',
-        });
+function publicUser(user) {
+    return {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        role: user.role || 'user',
     }
 }
 
-export async function login(req, res) {
+export function validateAccountInput(body) {
+    const accountBody = body || {}
+    const name = typeof accountBody.name === 'string' ? accountBody.name.trim() : ''
+    const email = typeof accountBody.email === 'string' ? accountBody.email.trim().toLowerCase() : ''
+    const password = typeof accountBody.password === 'string' ? accountBody.password : ''
+
+    if (!name || !email || !password) {
+        return { error: 'Please provide your name, email, and password.' }
+    }
+
+    if (name.length > 80) {
+        return { error: 'Name must be 80 characters or fewer.' }
+    }
+
+    if (!validator.isEmail(email)) {
+        return { error: 'Enter a valid email address.' }
+    }
+
+    if (password.length < MIN_PASSWORD_LENGTH || Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES) {
+        return { error: 'Password must be at least 8 characters and no more than 72 bytes.' }
+    }
+
+    return { name, email, password }
+}
+
+async function createAccount(req, res, role, createSession = false) {
+    const account = validateAccountInput(req.body)
+    if (account.error) {
+        return res.status(400).json({
+            success: false,
+            message: account.error,
+        })
+    }
+
     try {
-        const { email, password } = req.body;
+        const passwordHash = await bcrypt.hash(account.password, 12)
+        const user = await User.create({
+            name: account.name,
+            email: account.email,
+            password: passwordHash,
+            role,
+        })
+        if (createSession) setSessionCookie(res, user._id.toString())
 
-        if (!email || !password) {
-            return res.status(400).json({
+        return res.status(201).json({
+            success: true,
+            message: role === 'admin'
+                ? 'Administrator account created successfully.'
+                : 'Account created successfully.',
+            user: publicUser(user),
+        })
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
                 success: false,
-                message: 'Please provide all required fields',
-            });
+                message: 'An account with this email already exists.',
+            })
         }
 
-        if (!JWT_SECRET) {
-            return res.status(500).json({
-                success: false,
-                message: 'JWT secret is not configured',
-            });
-        }
+        console.error('Error creating account:', error)
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to create this account right now.',
+        })
+    }
+}
 
-        const user = await User.findOne({ email });
+export function register(req, res) {
+    return createAccount(req, res, 'user', true)
+}
 
+export function createAdminAccount(req, res) {
+    return createAccount(req, res, 'admin')
+}
+
+async function authenticate(req, res) {
+    const body = req.body || {}
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body.password === 'string' ? body.password : ''
+
+    if (!email || !password) {
+        return res.status(400).json({
+            success: false,
+            message: 'Please provide your email and password.',
+        })
+    }
+
+    if (!validator.isEmail(email)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Enter a valid email address.',
+        })
+    }
+
+    if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES) {
+        return res.status(400).json({
+            success: false,
+            message: 'Password must be no more than 72 bytes.',
+        })
+    }
+
+    try {
+        const user = await User.findOne({ email }).select('+password')
         if (!user || !(await bcrypt.compare(password, user.password))) {
             return res.status(401).json({
                 success: false,
-                message: 'Invalid email or password',
-            });
+                message: 'Invalid email or password.',
+            })
         }
-
-        const token = jwt.sign(
-            { id: user._id.toString() },
-            JWT_SECRET,
-            { expiresIn: TOKEN_EXPIRE_IN },
-        );
-
+        setSessionCookie(res, user._id.toString())
         return res.status(200).json({
             success: true,
-            message: 'Login successful',
-            token,
-            user: {
-                id: user._id.toString(),
-                name: user.name,
-                email: user.email,
-            },
-        });
-    } catch (err) {
-        console.error('Error in login:', err);
+            message: 'Login successful.',
+            user: publicUser(user),
+        })
+    } catch (error) {
+        console.error('Error logging in:', error)
         return res.status(500).json({
             success: false,
-            message: 'Internal server error',
-        });
+            message: 'Unable to log in right now.',
+        })
     }
+}
+
+export function login(req, res) {
+    return authenticate(req, res)
+}
+
+export function getCurrentUser(req, res) {
+    return res.status(200).json({
+        success: true,
+        user: publicUser(req.user),
+    })
+}
+
+export function logout(_req, res) {
+    clearAuthCookie(res)
+    return res.status(200).json({
+        success: true,
+        message: 'Logged out successfully.',
+    })
 }

@@ -1,119 +1,170 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { questionCategories, questionDifficulties } from './data/questionOptions.js'
+import { codingLanguages } from './data/codingOptions.js'
+import { runCodingSolution } from './lib/codeRunner.js'
 import './App.css'
 
-const technologies = [
-  { name: 'HTML', icon: '🌐', color: 'orange' },
-  { name: 'CSS', icon: '🎨', color: 'blue' },
-  { name: 'JavaScript', icon: '〈〉', color: 'yellow' },
-  { name: 'React', icon: '⚛', color: 'cyan' },
-  { name: 'Node.js', icon: '‹ ›', color: 'green' },
-  { name: 'MongoDB', icon: '▤', color: 'mint' },
-  { name: 'Java', icon: '☕', color: 'red' },
-  { name: 'Python', icon: '›_', color: 'purple' },
-  { name: 'C++', icon: '‹ ›', color: 'pink' },
-  { name: 'Bootstrap', icon: '▣', color: 'violet' },
-]
+const AdminQuestions = lazy(() => import('./components/AdminQuestions.jsx'))
+const AdminCodingProblems = lazy(() => import('./components/AdminCodingProblems.jsx'))
 
-const difficulties = [
-  { name: 'Basic', icon: '🌱', description: 'Start with fundamental concepts', color: 'green' },
-  { name: 'Intermediate', icon: '🚀', description: 'Test your developing skills', color: 'blue' },
-  { name: 'Advanced', icon: '🏆', description: 'Challenge your expertise', color: 'purple' },
-]
+class ApiError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.status = status
+  }
+}
 
-const questionBank = {
-  HTML: {
-    Basic: [
-      { question: 'What does HTML stand for?', options: ['Hyper Text Markup Language', 'High Text Machine Language', 'Hyper Transfer Markup Language', 'Home Tool Markup Language'], answer: 0 },
-      { question: 'Which tag is used for the largest heading?', options: ['<head>', '<h6>', '<h1>', '<heading>'], answer: 2 },
-      { question: 'Which tag creates a hyperlink?', options: ['<link>', '<a>', '<href>', '<url>'], answer: 1 },
-      { question: 'Which tag inserts an image?', options: ['<picture>', '<src>', '<image>', '<img>'], answer: 3 },
-      { question: 'Which element creates a paragraph?', options: ['<p>', '<para>', '<text>', '<pg>'], answer: 0 },
+async function requestApi(url, options = {}) {
+  let response
+  try {
+    response = await fetch(url, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...options.headers },
+      ...options,
+    })
+  } catch {
+    throw new Error('Cannot reach the CodeQuest server. Check the backend connection.')
+  }
+
+  const contentType = response.headers.get('content-type') || ''
+  if (!contentType.toLowerCase().includes('application/json')) {
+    throw new Error(
+      'The CodeQuest API returned a non-JSON response. Make sure the backend is running and API requests are proxied to it.'
+    )
+  }
+
+  let body
+  try {
+    body = await response.json()
+  } catch {
+    throw new Error('The server returned an invalid response.')
+  }
+
+  if (!response.ok) {
+    throw new ApiError(body.message || 'Request failed.', response.status)
+  }
+
+  return body
+}
+
+function requestAuthApi(path, options = {}) {
+  return requestApi(`/api/auth${path}`, options)
+}
+
+const technologyStyles = {
+  HTML: { icon: '🌐', color: 'orange' },
+  CSS: { icon: '🎨', color: 'blue' },
+  JavaScript: { icon: '〈〉', color: 'yellow' },
+  React: { icon: '⚛', color: 'cyan' },
+  'Node.js': { icon: '‹ ›', color: 'green' },
+  MongoDB: { icon: '▤', color: 'mint' },
+  Java: { icon: '☕', color: 'red' },
+  Python: { icon: '›_', color: 'purple' },
+  'C++': { icon: '‹ ›', color: 'pink' },
+  Bootstrap: { icon: '▣', color: 'violet' },
+}
+
+const technologies = questionCategories.map(name => ({ name, ...technologyStyles[name] }))
+
+const difficultyDetails = {
+  Basic: { icon: '🌱', description: 'Start with fundamental concepts', color: 'green' },
+  Intermediate: { icon: '🚀', description: 'Test your developing skills', color: 'blue' },
+  Advanced: { icon: '🏆', description: 'Challenge your expertise', color: 'purple' },
+}
+
+const difficulties = questionDifficulties.map(name => ({ name, ...difficultyDetails[name] }))
+
+const defaultCodingProblems = [
+  {
+    id: 'two-sum',
+    title: 'Two Sum',
+    difficulty: 'Easy',
+    description: 'Given an array of numbers and a target, return the indices of the two numbers that add up to the target.',
+    functionName: 'twoSum',
+    starterCode:
+`function twoSum(nums, target) {
+  // Write your solution here
+}`,
+    examples: [
+      { input: 'nums = [2, 7, 11, 15], target = 9', output: '[0, 1]' },
+      { input: 'nums = [3, 2, 4], target = 6', output: '[1, 2]' },
     ],
-    Intermediate: [
-      { question: 'Which attribute provides alternative text for an image?', options: ['title', 'alt', 'src', 'name'], answer: 1 },
-      { question: 'Which element is used for a table row?', options: ['<td>', '<th>', '<tr>', '<table-row>'], answer: 2 },
-      { question: 'Which input type hides entered characters?', options: ['text', 'hidden', 'secure', 'password'], answer: 3 },
-      { question: 'Which element represents navigation links?', options: ['<nav>', '<navigate>', '<links>', '<menuitem>'], answer: 0 },
-      { question: 'Which attribute makes a form field mandatory?', options: ['validate', 'required', 'must', 'mandatory'], answer: 1 },
-    ],
-    Advanced: [
-      { question: 'Which attribute associates a label with a form control?', options: ['name', 'target', 'for', 'control'], answer: 2 },
-      { question: 'Which element is used to embed another webpage?', options: ['<frame>', '<embed-page>', '<window>', '<iframe>'], answer: 3 },
-      { question: 'Which attribute helps defer script execution until HTML parsing is complete?', options: ['defer', 'async-only', 'delay', 'wait'], answer: 0 },
-      { question: 'Which element provides a caption for a figure?', options: ['<caption>', '<figcaption>', '<summary>', '<legend>'], answer: 1 },
-      { question: 'Which attribute specifies that an input must match a pattern?', options: ['match', 'validate', 'pattern', 'regex'], answer: 2 },
+    testCases: [
+      { args: [[2, 7, 11, 15], 9], expected: [0, 1] },
+      { args: [[3, 2, 4], 6], expected: [1, 2] },
+      { args: [[3, 3], 6], expected: [0, 1] },
     ],
   },
-  CSS: {
-    Basic: [
-      { question: 'What does CSS stand for?', options: ['Creative Style Sheets', 'Cascading Style Sheets', 'Computer Style Syntax', 'Colorful Style Sheets'], answer: 1 },
-      { question: 'Which property changes text color?', options: ['font-color', 'text-color', 'color', 'foreground'], answer: 2 },
-      { question: 'Which symbol selects a class?', options: ['.', '#', '*', '&'], answer: 0 },
-      { question: 'Which property changes background color?', options: ['background-color', 'color-fill', 'bgcolor', 'background-style'], answer: 0 },
-      { question: 'Which property controls text size?', options: ['text-size', 'font-size', 'font-style', 'size'], answer: 1 },
+  {
+    id: 'reverse-string',
+    title: 'Reverse String',
+    difficulty: 'Easy',
+    description: 'Write a function that reverses a string and returns the reversed value.',
+    functionName: 'reverseString',
+    starterCode:
+`function reverseString(text) {
+  // Write your solution here
+}`,
+    examples: [
+      { input: 'text = "hello"', output: '"olleh"' },
     ],
-    Intermediate: [
-      { question: 'Which layout system is one-dimensional?', options: ['Grid', 'Table', 'Flexbox', 'Float'], answer: 2 },
-      { question: 'What does z-index control?', options: ['Text size', 'Stacking order', 'Transparency', 'Spacing'], answer: 1 },
-      { question: 'Which unit is relative to the root font size?', options: ['em', 'px', 'rem', 'vh'], answer: 2 },
-      { question: 'Which property adds space inside an element border?', options: ['margin', 'padding', 'gap', 'outline'], answer: 1 },
-      { question: 'Which pseudo-class applies when a pointer is over an element?', options: [':focus', ':active', ':hover', ':visited'], answer: 2 },
-    ],
-    Advanced: [
-      { question: 'Which CSS feature defines reusable custom properties?', options: ['CSS variables', 'Mixins', 'Imports', 'Selectors'], answer: 0 },
-      { question: 'What does minmax() commonly do in CSS Grid?', options: ['Sets two colors', 'Defines a size range', 'Creates animation', 'Sets margins'], answer: 1 },
-      { question: 'Which rule defines keyframes for animation?', options: ['@media', '@import', '@keyframes', '@supports'], answer: 2 },
-      { question: 'Which selector has the highest specificity?', options: ['Element selector', 'Class selector', 'ID selector', 'Universal selector'], answer: 2 },
-      { question: 'What does the contain property help with?', options: ['Layout and rendering isolation', 'Font loading', 'Text wrapping', 'Color inheritance'], answer: 0 },
+    testCases: [
+      { args: ['hello'], expected: 'olleh' },
+      { args: ['CodeQuest'], expected: 'tseuQedoC' },
+      { args: ['a'], expected: 'a' },
     ],
   },
-  JavaScript: {
-    Basic: [
-      { question: 'Which keyword declares a variable that can be reassigned?', options: ['const', 'let', 'fixed', 'static'], answer: 1 },
-      { question: 'What is the type of "Hello"?', options: ['Number', 'Boolean', 'String', 'Object'], answer: 2 },
-      { question: 'Which operator checks strict equality?', options: ['=', '==', '===', '!='], answer: 2 },
-      { question: 'Which method displays a message in the console?', options: ['console.log()', 'print()', 'echo()', 'display()'], answer: 0 },
-      { question: 'Which value represents an intentional absence of value?', options: ['0', 'null', '" "', 'true'], answer: 1 },
+  {
+    id: 'maximum-number',
+    title: 'Maximum Number',
+    difficulty: 'Easy',
+    description: 'Given an array of numbers, return the largest number. Return null when the array is empty.',
+    functionName: 'findMaximum',
+    starterCode:
+`function findMaximum(nums) {
+  // Write your solution here
+}`,
+    examples: [
+      { input: 'nums = [4, 9, 2, 7]', output: '9' },
     ],
-    Intermediate: [
-      { question: 'Which array method creates a new array by transforming elements?', options: ['forEach()', 'map()', 'push()', 'pop()'], answer: 1 },
-      { question: 'What does JSON.parse() do?', options: ['Converts an object to JSON', 'Parses JSON text into a value', 'Deletes JSON', 'Validates HTML'], answer: 1 },
-      { question: 'Which keyword handles errors in a try block?', options: ['catch', 'error', 'throw', 'finally'], answer: 0 },
-      { question: 'What does === compare?', options: ['Only values', 'Only types', 'Value and type', 'Object size'], answer: 2 },
-      { question: 'Which method adds an item to the end of an array?', options: ['shift()', 'push()', 'unshift()', 'slice()'], answer: 1 },
+    testCases: [
+      { args: [[4, 9, 2, 7]], expected: 9 },
+      { args: [[-5, -1, -12]], expected: -1 },
+      { args: [[]], expected: null },
     ],
-    Advanced: [
-      { question: 'What is a closure?', options: ['A loop', 'A function retaining access to its lexical scope', 'A class constructor', 'A browser event'], answer: 1 },
-      { question: 'Which method waits for all promises to settle successfully or fail?', options: ['Promise.all()', 'Promise.race()', 'Promise.resolve()', 'Promise.any()'], answer: 0 },
-      { question: 'What does the event loop coordinate?', options: ['CSS rendering only', 'Synchronous code and queued asynchronous callbacks', 'Database tables', 'HTML tags'], answer: 1 },
-      { question: 'What does Object.freeze() do?', options: ['Deletes an object', 'Prevents changes to an object itself', 'Copies an object deeply', 'Converts it to JSON'], answer: 1 },
-      { question: 'What is the result of typeof null?', options: ['null', 'undefined', 'object', 'boolean'], answer: 2 },
-    ],
+  },
+]
+
+const codingLanguageTemplates = {
+  Python: {
+    twoSum: 'def twoSum(nums, target):\n    # Write your solution here\n    return []',
+    reverseString: 'def reverseString(text):\n    # Write your solution here\n    return ""',
+    findMaximum: 'def findMaximum(nums):\n    # Write your solution here\n    return None',
+  },
+  Java: {
+    twoSum: 'import java.util.*;\n\nclass Solution {\n    public int[] twoSum(int[] nums, int target) {\n        // Write your solution here\n        return new int[]{};\n    }\n}',
+    reverseString: 'class Solution {\n    public String reverseString(String text) {\n        // Write your solution here\n        return "";\n    }\n}',
+    findMaximum: 'class Solution {\n    public Integer findMaximum(int[] nums) {\n        // Write your solution here\n        return null;\n    }\n}',
+  },
+  'C++': {
+    twoSum: '#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> twoSum(vector<int>& nums, int target) {\n        // Write your solution here\n        return {};\n    }\n};',
+    reverseString: '#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string reverseString(string text) {\n        // Write your solution here\n        return "";\n    }\n};',
+    findMaximum: '#include <optional>\n#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    optional<int> findMaximum(vector<int>& nums) {\n        // Write your solution here\n        return nullopt;\n    }\n};',
   },
 }
 
-const fallbackQuestions = {
-  Basic: [
-    { question: 'Which of these is a programming language or technology?', options: ['A programming technology', 'A type of monitor', 'A keyboard key', 'A file cabinet'], answer: 0 },
-    { question: 'What is the main purpose of learning programming?', options: ['Only browsing websites', 'Giving instructions to computers', 'Charging a battery', 'Printing paper'], answer: 1 },
-    { question: 'What does debugging mean?', options: ['Finding and fixing errors', 'Deleting all files', 'Changing a monitor', 'Installing a keyboard'], answer: 0 },
-    { question: 'What is a variable commonly used for?', options: ['Storing a value', 'Cooling a computer', 'Displaying a cable', 'Formatting a screen'], answer: 0 },
-    { question: 'Which is a good coding practice?', options: ['Use unclear names', 'Never test code', 'Use meaningful names', 'Ignore errors'], answer: 2 },
-  ],
-  Intermediate: [
-    { question: 'Why are functions useful?', options: ['They repeat reusable logic', 'They turn off a computer', 'They replace all data', 'They remove the need to test'], answer: 0 },
-    { question: 'What is an array generally used for?', options: ['Storing a collection of values', 'Styling a page', 'Connecting a monitor', 'Compressing a battery'], answer: 0 },
-    { question: 'What is an API?', options: ['A way for software systems to communicate', 'A computer screen', 'A programming font', 'A storage cable'], answer: 0 },
-    { question: 'What is version control used for?', options: ['Tracking changes in files', 'Increasing screen brightness', 'Cleaning a keyboard', 'Measuring CPU temperature'], answer: 0 },
-    { question: 'What is a loop used for?', options: ['Repeating instructions', 'Deleting a program', 'Changing hardware', 'Opening a browser only'], answer: 0 },
-  ],
-  Advanced: [
-    { question: 'What is algorithmic complexity used to describe?', options: ['Resource growth as input size changes', 'The color of code', 'Monitor resolution', 'File naming style'], answer: 0 },
-    { question: 'What is recursion?', options: ['A function calling itself', 'A CSS color', 'A database backup', 'A hardware port'], answer: 0 },
-    { question: 'What is a race condition?', options: ['A result depending on timing of concurrent operations', 'A syntax color', 'A slow monitor', 'A file extension'], answer: 0 },
-    { question: 'What is unit testing?', options: ['Testing individual pieces of software', 'Testing a power supply only', 'Measuring screen size', 'Testing internet speed'], answer: 0 },
-    { question: 'What does scalability describe?', options: ['Ability to handle increased workload', 'The font size of code', 'The number of keyboard keys', 'A file format'], answer: 0 },
-  ],
+function getCodingStarterCode(problem, language) {
+  if (problem.language) {
+    return problem.language === language ? problem.starterCode : ''
+  }
+
+  return language === 'JavaScript'
+    ? problem.starterCode
+    : codingLanguageTemplates[language]?.[problem.functionName] || ''
+}
+
+function getCodingSupportedLanguages(problem) {
+  return problem.language ? [problem.language] : codingLanguages
 }
 
 function loadStorage(key, fallback) {
@@ -129,9 +180,21 @@ function App() {
   const [page, setPage] = useState('home')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [authMode, setAuthMode] = useState('login')
-  const [users, setUsers] = useState(() => loadStorage('cq_users', []))
-  const [currentUser, setCurrentUser] = useState(() => loadStorage('cq_currentUser', null))
+  const [currentUser, setCurrentUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authSubmitting, setAuthSubmitting] = useState(false)
   const [results, setResults] = useState(() => loadStorage('cq_results', []))
+  const [codingResults, setCodingResults] = useState(() => loadStorage('cq_codingResults', []))
+  const [codingProblems, setCodingProblems] = useState(defaultCodingProblems)
+  const [codingProblemsError, setCodingProblemsError] = useState('')
+  const [codingProblemsLoading, setCodingProblemsLoading] = useState(false)
+  const [selectedCodingProblem, setSelectedCodingProblem] = useState(defaultCodingProblems[0])
+  const [code, setCode] = useState(defaultCodingProblems[0].starterCode)
+  const [codingLanguage, setCodingLanguage] = useState('JavaScript')
+  const [codeByLanguage, setCodeByLanguage] = useState({})
+  const [codeRun, setCodeRun] = useState(null)
+  const [codeStatus, setCodeStatus] = useState('idle')
+  const [codeError, setCodeError] = useState('')
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -145,24 +208,115 @@ function App() {
   const [questionIndex, setQuestionIndex] = useState(0)
   const [timeLeft, setTimeLeft] = useState(120)
   const [lastScore, setLastScore] = useState(null)
+  const [quizLoading, setQuizLoading] = useState(false)
+  const [quizSubmitting, setQuizSubmitting] = useState(false)
+  const [quizError, setQuizError] = useState('')
+  const quizSubmittingRef = useRef(false)
 
   useEffect(() => {
-    localStorage.setItem('cq_users', JSON.stringify(users))
-  }, [users])
-
-  useEffect(() => {
-    localStorage.setItem('cq_currentUser', JSON.stringify(currentUser))
-  }, [currentUser])
+    localStorage.removeItem('cq_users')
+    localStorage.removeItem('cq_currentUser')
+  }, [])
 
   useEffect(() => {
     localStorage.setItem('cq_results', JSON.stringify(results))
   }, [results])
 
   useEffect(() => {
+    localStorage.setItem('cq_codingResults', JSON.stringify(codingResults))
+  }, [codingResults])
+
+  useEffect(() => {
+    if (page !== 'coding') return undefined
+
+    let active = true
+
+    async function loadCodingProblems() {
+      try {
+        const response = await requestApi('/api/coding-problems')
+        if (active) {
+          setCodingProblems([...defaultCodingProblems, ...response.problems])
+          setCodingProblemsError('')
+        }
+      } catch (error) {
+        if (active) {
+          setCodingProblemsError(error instanceof Error ? error.message : 'Unable to load additional coding problems.')
+        }
+      } finally {
+        if (active) setCodingProblemsLoading(false)
+      }
+    }
+
+    loadCodingProblems()
+    return () => { active = false }
+  }, [page])
+
+  useEffect(() => {
+    let active = true
+
+    async function restoreSession() {
+      try {
+        const response = await requestAuthApi('/me')
+        if (active) setCurrentUser(response.user)
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 401) && active) {
+          setAuthError(error instanceof Error ? error.message : 'Unable to restore your session.')
+        }
+      } finally {
+        if (active) setAuthLoading(false)
+      }
+    }
+
+    restoreSession()
+    return () => { active = false }
+  }, [])
+
+  const finishQuiz = useCallback(async () => {
+    if (page !== 'quiz' || !questions.length || quizSubmittingRef.current) return
+
+    quizSubmittingRef.current = true
+    setQuizSubmitting(true)
+    setQuizError('')
+    try {
+      const response = await requestApi('/api/questions/submit', {
+        method: 'POST',
+        body: JSON.stringify({
+          category: selectedTechnology,
+          difficulty: selectedDifficulty,
+          answers: questions.map((question, index) => ({
+            id: question.id,
+            answerIndex: answers[index] ?? null,
+          })),
+        }),
+      })
+      const result = {
+        id: Date.now(),
+        name: currentUser?.name || 'Guest',
+        email: currentUser?.email || '',
+        technology: selectedTechnology,
+        difficulty: selectedDifficulty,
+        score: response.score,
+        total: response.total,
+        percentage: response.percentage,
+        date: new Date().toLocaleString(),
+      }
+
+      setLastScore(result)
+      setResults(previous => [result, ...previous])
+      setPage('result')
+    } catch (error) {
+      setQuizError(error instanceof Error ? error.message : 'Unable to submit this quiz.')
+    } finally {
+      quizSubmittingRef.current = false
+      setQuizSubmitting(false)
+    }
+  }, [answers, currentUser, page, questions, selectedDifficulty, selectedTechnology])
+
+  useEffect(() => {
     if (page !== 'quiz') return
     if (timeLeft <= 0) {
-      finishQuiz()
-      return
+      const finishTimeout = setTimeout(finishQuiz, 0)
+      return () => clearTimeout(finishTimeout)
     }
 
     const timer = setInterval(() => {
@@ -170,7 +324,7 @@ function App() {
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [page, timeLeft])
+  }, [finishQuiz, page, timeLeft])
 
   const currentQuestion = questions[questionIndex]
   const userResults = results.filter(result => result.email === currentUser?.email)
@@ -182,88 +336,81 @@ function App() {
     setAuthMode('login')
   }
 
-  function handleAuth(event) {
+  async function handleAuth(event) {
     event.preventDefault()
     setAuthError('')
+    setAuthSubmitting(true)
 
-    if (authMode === 'signup') {
-      if (!name.trim()) {
-        setAuthError('Please enter your name.')
-        return
-      }
+    try {
+      const isRegistration = authMode === 'signup'
+      const payload = isRegistration
+        ? { name: name.trim(), email: email.trim(), password }
+        : { email: email.trim(), password }
+      const response = await requestAuthApi(
+        isRegistration ? '/register' : '/login',
+        { method: 'POST', body: JSON.stringify(payload) }
+      )
 
-      if (users.some(user => user.email.toLowerCase() === email.toLowerCase())) {
-        setAuthError('An account with this email already exists.')
-        return
-      }
-
-      const newUser = { name: name.trim(), email: email.trim().toLowerCase(), password }
-      setUsers(previous => [...previous, newUser])
-      setCurrentUser({ name: newUser.name, email: newUser.email })
-      setPage('dashboard')
-      return
+      setCurrentUser(response.user)
+      setName('')
+      setPassword('')
+      setPage(response.user.role === 'admin' ? 'admin' : 'dashboard')
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Authentication failed.')
+    } finally {
+      setAuthSubmitting(false)
     }
-
-    const existingUser = users.find(
-      user => user.email.toLowerCase() === email.trim().toLowerCase() && user.password === password
-    )
-
-    if (!existingUser) {
-      setAuthError('Invalid email or password. Please register first if you are new.')
-      return
-    }
-
-    setCurrentUser({ name: existingUser.name, email: existingUser.email })
-    setPage('dashboard')
   }
 
-  function logout() {
+  async function logout() {
+    setAuthError('')
+    try {
+      await requestAuthApi('/logout', { method: 'POST' })
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) {
+        setAuthError(error instanceof Error ? error.message : 'Unable to log out.')
+        return
+      }
+    }
+
     setCurrentUser(null)
-    localStorage.removeItem('cq_currentUser')
     setPage('home')
   }
 
-  function beginQuiz(difficulty) {
-    const bank = questionBank[selectedTechnology] || fallbackQuestions
-    const selectedQuestions = bank[difficulty] || fallbackQuestions[difficulty]
-
+  async function beginQuiz(difficulty) {
     setSelectedDifficulty(difficulty)
-    setQuestions(selectedQuestions)
-    setAnswers({})
-    setQuestionIndex(0)
-    setTimeLeft(120)
-    setLastScore(null)
-    setPage('quiz')
-  }
+    setQuizError('')
+    setQuizLoading(true)
+    try {
+      const query = new URLSearchParams({
+        category: selectedTechnology,
+        difficulty,
+      })
+      const response = await requestApi(`/api/questions?${query}`)
+      if (!Array.isArray(response.questions) || response.questions.length === 0) {
+        setQuizError('There are no questions for this selection yet. Please ask an administrator to add some.')
+        return
+      }
 
-  function finishQuiz() {
-    if (page !== 'quiz' || !questions.length) return
-
-    const correct = questions.reduce(
-      (total, question, index) => total + (answers[index] === question.answer ? 1 : 0),
-      0
-    )
-
-    const result = {
-      id: Date.now(),
-      name: currentUser?.name || 'Guest',
-      email: currentUser?.email || '',
-      technology: selectedTechnology,
-      difficulty: selectedDifficulty,
-      score: correct,
-      total: questions.length,
-      percentage: Math.round((correct / questions.length) * 100),
-      date: new Date().toLocaleString(),
+      quizSubmittingRef.current = false
+      setQuestions(response.questions)
+      setAnswers({})
+      setQuestionIndex(0)
+      setTimeLeft(120)
+      setLastScore(null)
+      setPage('quiz')
+    } catch (error) {
+      setQuizError(error instanceof Error ? error.message : 'Unable to load quiz questions.')
+    } finally {
+      setQuizLoading(false)
     }
-
-    setLastScore(result)
-    setResults(previous => [result, ...previous])
-    setPage('result')
   }
 
   function goBack() {
     if (page === 'auth') setPage('home')
+    else if (page === 'coding') setPage(currentUser ? 'dashboard' : 'home')
     else if (page === 'dashboard') setPage('home')
+    else if (page === 'admin') setPage('dashboard')
     else if (page === 'difficulty') setPage('dashboard')
     else if (page === 'quiz') setPage('difficulty')
     else if (page === 'result') setPage('dashboard')
@@ -274,6 +421,85 @@ function App() {
     const minutes = Math.floor(seconds / 60)
     const remaining = seconds % 60
     return `${String(minutes).padStart(2, '0')}:${String(remaining).padStart(2, '0')}`
+  }
+
+  function openCodingPractice(problem = codingProblems[0]) {
+    if (page !== 'coding') setCodingProblemsLoading(true)
+    setCodeByLanguage(previous => ({
+      ...previous,
+      [`${selectedCodingProblem.id}: ${codingLanguage}`]: code,
+    }))
+    const language = problem.language || codingLanguage
+    setSelectedCodingProblem(problem)
+    setCodingLanguage(language)
+    setCode(codeByLanguage[`${problem.id}: ${language}`] || getCodingStarterCode(problem, language))
+    setCodeRun(null)
+    setCodeStatus('idle')
+    setCodeError('')
+    setPage('coding')
+  }
+
+  function changeCodingLanguage(language) {
+    setCodeByLanguage(previous => ({
+      ...previous,
+      [`${selectedCodingProblem.id}: ${codingLanguage}`]: code,
+    }))
+    setCodingLanguage(language)
+    setCode(codeByLanguage[`${selectedCodingProblem.id}: ${language}`]
+      || getCodingStarterCode(selectedCodingProblem, language))
+    setCodeRun(null)
+    setCodeStatus('idle')
+    setCodeError('')
+  }
+
+  function changeCode(value) {
+    setCode(value)
+    setCodeByLanguage(previous => ({
+      ...previous,
+      [`${selectedCodingProblem.id}: ${codingLanguage}`]: value,
+    }))
+  }
+
+  function resetCode() {
+    const starterCode = getCodingStarterCode(selectedCodingProblem, codingLanguage)
+    setCode(starterCode)
+    setCodeByLanguage(previous => ({
+      ...previous,
+      [`${selectedCodingProblem.id}: ${codingLanguage}`]: starterCode,
+    }))
+    setCodeRun(null)
+    setCodeStatus('idle')
+    setCodeError('')
+  }
+
+  async function runCode(submit = false) {
+    setCodeStatus('running')
+    setCodeRun(null)
+    setCodeError('')
+
+    try {
+      const testResults = await runCodingSolution(selectedCodingProblem, codingLanguage, code)
+
+      const passedCount = testResults.filter(test => test.passed).length
+      const accepted = passedCount === testResults.length
+      setCodeRun(testResults)
+      setCodeStatus(accepted ? 'accepted' : 'failed')
+
+      if (submit && accepted) {
+        const attempt = {
+          id: Date.now(),
+          problemId: selectedCodingProblem.id,
+          title: selectedCodingProblem.title,
+          difficulty: selectedCodingProblem.difficulty,
+          email: currentUser?.email || '',
+          date: new Date().toLocaleString(),
+        }
+        setCodingResults(previous => [attempt, ...previous])
+      }
+    } catch (error) {
+      setCodeError(error instanceof Error ? error.message : String(error))
+      setCodeStatus('failed')
+    }
   }
 
   return (
@@ -288,15 +514,21 @@ function App() {
         </button>
 
         <nav className="nav-links">
-          {currentUser ? (
+          <button onClick={() => openCodingPractice()}>Practice Code</button>
+          {authLoading ? (
+            <span className="nav-user">Checking session…</span>
+          ) : currentUser ? (
             <>
               <button onClick={() => setPage('results')}>My Results</button>
+              {currentUser.role === 'admin' && (
+                <button className="nav-admin" onClick={() => setPage('admin')}>Question Admin</button>
+              )}
               <span className="nav-user">Hi, {currentUser.name.split(' ')[0]}</span>
               <button className="nav-login" onClick={logout}>Logout</button>
             </>
           ) : (
             <>
-              <button onClick={() => setPage('auth')}>My Results</button>
+              <button onClick={() => { setAuthMode('login'); setPage('auth') }}>My Results</button>
               <button className="nav-login" onClick={() => { setAuthMode('login'); setPage('auth') }}>Login</button>
             </>
           )}
@@ -342,6 +574,10 @@ function App() {
       )}
 
       <main className="page-container">
+        {authError && page !== 'auth' && (
+          <p className="form-error auth-global-error" role="alert">{authError}</p>
+        )}
+
         {page === 'home' && (
           <>
             <section className="welcome-section">
@@ -383,35 +619,49 @@ function App() {
           <section className="content-card auth-card">
             <div className="large-icon">✦</div>
             <span className="welcome-label">YOUR LEARNING JOURNEY STARTS HERE</span>
-            <h1>{authMode === 'login' ? 'Welcome Back!' : 'Create Your Account'}</h1>
-            <p>{authMode === 'login' ? 'Login to continue your learning journey.' : 'Register to start practising and tracking your progress.'}</p>
+            <h1>
+              {authMode === 'login' ? 'Welcome Back!' : 'Create Your Account'}
+            </h1>
+            <p>
+              {authMode === 'login'
+                ? 'Login to continue your learning journey.'
+                : 'Register to start practising and tracking your progress.'}
+            </p>
 
-            <form className="auth-form" onSubmit={handleAuth}>
+            <form className="auth-form" onSubmit={handleAuth} aria-busy={authSubmitting}>
               {authMode === 'signup' && (
                 <label>
                   Full name
-                  <input value={name} onChange={event => setName(event.target.value)} placeholder="Enter your name" required />
+                  <input value={name} onChange={event => setName(event.target.value)} placeholder="Enter your name" autoComplete="name" maxLength={80} required />
                 </label>
               )}
               <label>
                 Email address
-                <input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="Enter your email" required />
+                <input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="Enter your email" autoComplete="email" required />
               </label>
               <label>
                 Password
-                <input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" minLength={6} required />
+                <input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={8} maxLength={72} required />
               </label>
 
-              {authError && <p className="form-error">{authError}</p>}
+              {authError && <p className="form-error" role="alert">{authError}</p>}
 
-              <button className="primary-button full-button" type="submit">
-                {authMode === 'login' ? 'Login →' : 'Create Account →'}
+              <button className="primary-button full-button" type="submit" disabled={authSubmitting}>
+                {authSubmitting
+                  ? 'Please wait…'
+                  : authMode === 'login' ? 'Login →' : 'Create Account →'}
               </button>
             </form>
 
             <p className="auth-switch">
               {authMode === 'login' ? "Don't have an account?" : 'Already have an account?'}
-              <button onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError('') }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode(authMode === 'login' ? 'signup' : 'login')
+                  setAuthError('')
+                }}
+              >
                 {authMode === 'login' ? 'Sign Up' : 'Login'}
               </button>
             </p>
@@ -455,14 +705,141 @@ function App() {
             <p>Choose a difficulty level to begin your quiz.</p>
             <div className="difficulty-grid">
               {difficulties.map(level => (
-                <button className={`difficulty-card ${level.color}`} key={level.name} onClick={() => beginQuiz(level.name)}>
+                <button
+                  className={`difficulty-card ${level.color}`}
+                  key={level.name}
+                  onClick={() => beginQuiz(level.name)}
+                  disabled={quizLoading}
+                >
                   <span>{level.icon}</span>
                   <h2>{level.name}</h2>
                   <p>{level.description}</p>
-                  <strong>Start Quiz →</strong>
+                  <strong>{quizLoading ? 'Loading questions…' : 'Start Quiz →'}</strong>
                 </button>
               ))}
             </div>
+            {quizError && <p className="form-error" role="alert">{quizError}</p>}
+          </section>
+        )}
+
+        {page === 'admin' && currentUser?.role === 'admin' && (
+          <Suspense fallback={<p className="admin-empty-state">Loading administration tools…</p>}>
+            <AdminQuestions requestApi={requestApi} onBack={goBack} />
+            <AdminCodingProblems requestApi={requestApi} />
+          </Suspense>
+        )}
+
+        {page === 'coding' && (
+          <section className="coding-layout">
+            <aside className="problem-sidebar">
+              <span className="welcome-label">CODING PRACTICE</span>
+              <h2>Problems</h2>
+              <div className="problem-list">
+                {codingProblems.map(problem => (
+                  <button
+                    key={problem.id}
+                    className={`problem-list-item ${selectedCodingProblem.id === problem.id ? 'active' : ''}`}
+                    onClick={() => openCodingPractice(problem)}
+                  >
+                    <span>
+                      <strong>{problem.title}</strong>
+                      <small>{problem.difficulty} · {problem.language || 'All languages'}</small>
+                    </span>
+                    <span>{codingResults.some(result => result.problemId === problem.id) ? '✓' : '›'}</span>
+                  </button>
+                ))}
+              </div>
+              {codingProblemsError && (
+                <p className="form-error" role="alert">{codingProblemsError}</p>
+              )}
+              {codingProblemsLoading && (
+                <p className="admin-empty-state">Loading coding problems…</p>
+              )}
+            </aside>
+
+            <article className="problem-card">
+              <div className="problem-heading">
+                <div>
+                  <span className={`difficulty-badge ${selectedCodingProblem.difficulty.toLowerCase()}`}>
+                    {selectedCodingProblem.difficulty}
+                  </span>
+                  <h1>{selectedCodingProblem.title}</h1>
+                </div>
+                <button className="secondary-button" onClick={resetCode}>
+                  Reset Code
+                </button>
+              </div>
+
+              <p className="problem-description">{selectedCodingProblem.description}</p>
+
+              <div className="examples-list">
+                {selectedCodingProblem.examples.map((example, index) => (
+                  <div className="example" key={index}>
+                    <strong>Example {index + 1}</strong>
+                    <code>Input: {example.input}</code>
+                    <code>Output: {example.output}</code>
+                  </div>
+                ))}
+              </div>
+            </article>
+
+            <article className="editor-card">
+              <div className="editor-heading">
+                <label htmlFor="coding-language">Language</label>
+                <select
+                  id="coding-language"
+                  className="language-select"
+                  value={codingLanguage}
+                  onChange={event => changeCodingLanguage(event.target.value)}
+                >
+                  {getCodingSupportedLanguages(selectedCodingProblem).map(language => (
+                    <option key={language} value={language}>{language}</option>
+                  ))}
+                </select>
+                <span>Runs locally in browser</span>
+              </div>
+              <textarea
+                className="code-editor"
+                value={code}
+                onChange={event => changeCode(event.target.value)}
+                spellCheck="false"
+                aria-label="Code editor"
+              />
+              {codeStatus === 'running' && (
+                <p className="language-runner-notice" role="status">
+                  Compiling and running {codingLanguage} in your browser. The first run may take longer while its runtime is cached.
+                </p>
+              )}
+              <div className="editor-actions">
+                <button className="secondary-button" onClick={() => runCode(false)} disabled={codeStatus === 'running'}>Run Code</button>
+                <button className="primary-button" onClick={() => runCode(true)} disabled={codeStatus === 'running'}>Submit Solution ✓</button>
+              </div>
+
+              {codeError && (
+                <div className="test-output failed" role="alert">
+                  <strong>Unable to run solution</strong>
+                  <pre>{codeError}</pre>
+                </div>
+              )}
+
+              {codeRun && (
+                <div className={`test-output ${codeStatus}`}>
+                  <strong>{codeStatus === 'accepted' ? 'Accepted — all test cases passed!' : 'Test result'}</strong>
+                  {codeRun.map(test => (
+                    <div className="test-row" key={test.index}>
+                      <span className={test.passed ? 'test-passed' : 'test-failed'}>
+                        {test.passed ? '✓' : '✕'} Test {test.index}
+                      </span>
+                      {!test.passed && (
+                        <code>
+                          {typeof test.actual === 'string' ? test.actual : JSON.stringify(test.actual)}
+                        </code>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </article>
           </section>
         )}
 
@@ -475,6 +852,14 @@ function App() {
               </div>
               <div className={`timer ${timeLeft <= 20 ? 'timer-warning' : ''}`}>◷ {formatTime(timeLeft)}</div>
             </div>
+            {quizError && (
+              <div className="quiz-submit-error" role="alert">
+                <p className="form-error">{quizError}</p>
+                <button className="secondary-button" onClick={finishQuiz} disabled={quizSubmitting}>
+                  Retry submission
+                </button>
+              </div>
+            )}
 
             <div className="quiz-progress-label">
               <span>Question {questionIndex + 1} of {questions.length}</span>
@@ -492,6 +877,7 @@ function App() {
                   key={index}
                   className={`option-button ${answers[questionIndex] === index ? 'selected' : ''}`}
                   onClick={() => setAnswers(previous => ({ ...previous, [questionIndex]: index }))}
+                  disabled={quizSubmitting}
                 >
                   <span className="option-letter">{String.fromCharCode(65 + index)}</span>
                   {option}
@@ -500,11 +886,13 @@ function App() {
             </div>
 
             <div className="quiz-navigation">
-              <button className="secondary-button" disabled={questionIndex === 0} onClick={() => setQuestionIndex(previous => previous - 1)}>← Previous</button>
+              <button className="secondary-button" disabled={questionIndex === 0 || quizSubmitting} onClick={() => setQuestionIndex(previous => previous - 1)}>← Previous</button>
               {questionIndex < questions.length - 1 ? (
-                <button className="primary-button" onClick={() => setQuestionIndex(previous => previous + 1)}>Next Question →</button>
+                <button className="primary-button" disabled={quizSubmitting} onClick={() => setQuestionIndex(previous => previous + 1)}>Next Question →</button>
               ) : (
-                <button className="primary-button" onClick={finishQuiz}>Submit Quiz ✓</button>
+                <button className="primary-button" onClick={finishQuiz} disabled={quizSubmitting}>
+                  {quizSubmitting ? 'Submitting…' : 'Submit Quiz ✓'}
+                </button>
               )}
             </div>
             <p className="answered-count">{Object.keys(answers).length} of {questions.length} questions answered</p>
@@ -567,7 +955,7 @@ function App() {
       <footer className="home-footer">
         <p>CodeQuest © 2026 <span>♥</span></p>
         <p>Learn something new every day.</p>
-        <small>Frontend demonstration · Data stored in this browser</small>
+        <small>Quiz results are saved in this browser.</small>
       </footer>
     </div>
   )

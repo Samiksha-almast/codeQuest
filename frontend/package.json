@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=24.18.0 <27"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -10,6 +13,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@wasm-oj/browser": "^0.2.7",
+    "@wasm-oj/toolchain-clang": "^0.2.1",
+    "@wasm-oj/toolchain-java": "^0.2.1",
+    "@wasm-oj/toolchain-javascript": "^0.2.1",
+    "@wasm-oj/toolchain-python": "^0.2.1",
     "lucide-react": "^1.71.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

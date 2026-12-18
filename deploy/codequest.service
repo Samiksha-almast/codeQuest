@@ -1,0 +1,21 @@
+[Unit]
+Description=CodeQuest API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=codequest
+Group=codequest
+WorkingDirectory=/srv/codequest/backend
+EnvironmentFile=/etc/codequest/codequest.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

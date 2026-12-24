@@ -217,7 +217,6 @@ function App() {
   const [selectedDifficulty, setSelectedDifficulty] = useState('Basic')
   const [questions, setQuestions] = useState([])
   const [answers, setAnswers] = useState({})
-  const [questionIndex, setQuestionIndex] = useState(0)
   const [quizRound, setQuizRound] = useState(1)
   const [timeLeft, setTimeLeft] = useState(120)
   const [lastScore, setLastScore] = useState(null)
@@ -354,7 +353,10 @@ function App() {
     return () => clearInterval(timer)
   }, [finishQuiz, page, timeLeft])
 
-  const currentQuestion = questions[questionIndex]
+  const answeredCount = Object.keys(answers).length
+  const quizProgressPercentage = questions.length
+    ? Math.round((answeredCount / questions.length) * 100)
+    : 0
   const userResults = results.filter(result => result.email === currentUser?.email)
 
   function openTechnology(technology) {
@@ -438,7 +440,6 @@ function App() {
       quizSubmittingRef.current = false
       setQuestions(response.questions)
       setAnswers({})
-      setQuestionIndex(0)
       setTimeLeft(response.questions.length * QUIZ_SECONDS_PER_QUESTION)
       setLastScore(null)
       setPage('quiz')
@@ -892,7 +893,7 @@ function App() {
           </section>
         )}
 
-        {page === 'quiz' && currentQuestion && (
+        {page === 'quiz' && questions.length > 0 && (
           <section className="content-card quiz-card">
             <div className="quiz-topline">
               <div>
@@ -911,40 +912,47 @@ function App() {
             )}
 
             <div className="quiz-progress-label">
-              <span>Question {questionIndex + 1} of {questions.length}</span>
-              <span>{Math.round(((questionIndex + 1) / questions.length) * 100)}%</span>
+              <span>{answeredCount} of {questions.length} questions answered</span>
+              <span>{quizProgressPercentage}%</span>
             </div>
             <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }} />
+              <div className="progress-fill" style={{ width: `${quizProgressPercentage}%` }} />
             </div>
 
-            <h2 className="question-text">{currentQuestion.question}</h2>
+            <p className="quiz-instructions">All {questions.length} questions are listed below. Choose one answer for each.</p>
 
-            <div className="options-list">
-              {currentQuestion.options.map((option, index) => (
-                <button
-                  key={index}
-                  className={`option-button ${answers[questionIndex] === index ? 'selected' : ''}`}
-                  onClick={() => setAnswers(previous => ({ ...previous, [questionIndex]: index }))}
-                  disabled={quizSubmitting}
-                >
-                  <span className="option-letter">{String.fromCharCode(65 + index)}</span>
-                  {option}
-                </button>
+            <div className="quiz-questions">
+              {questions.map((question, questionNumber) => (
+                <article className="quiz-question" key={question.id}>
+                  <div className="quiz-question-heading">
+                    <span className="quiz-question-number">Question {questionNumber + 1}</span>
+                    <h2 className="question-text">{question.question}</h2>
+                  </div>
+                  <div className="options-list">
+                    {question.options.map((option, optionIndex) => (
+                      <button
+                        key={optionIndex}
+                        type="button"
+                        className={`option-button ${answers[questionNumber] === optionIndex ? 'selected' : ''}`}
+                        onClick={() => setAnswers(previous => ({ ...previous, [questionNumber]: optionIndex }))}
+                        disabled={quizSubmitting}
+                        aria-pressed={answers[questionNumber] === optionIndex}
+                      >
+                        <span className="option-letter">{String.fromCharCode(65 + optionIndex)}</span>
+                        <span className="option-text">{option}</span>
+                      </button>
+                    ))}
+                  </div>
+                </article>
               ))}
             </div>
 
             <div className="quiz-navigation">
-              <button className="secondary-button" disabled={questionIndex === 0 || quizSubmitting} onClick={() => setQuestionIndex(previous => previous - 1)}>← Previous</button>
-              {questionIndex < questions.length - 1 ? (
-                <button className="primary-button" disabled={quizSubmitting} onClick={() => setQuestionIndex(previous => previous + 1)}>Next Question →</button>
-              ) : (
-                <button className="primary-button" onClick={finishQuiz} disabled={quizSubmitting}>
-                  {quizSubmitting ? 'Submitting…' : 'Submit Quiz ✓'}
-                </button>
-              )}
+              <button className="primary-button" onClick={finishQuiz} disabled={quizSubmitting}>
+                {quizSubmitting ? 'Submitting…' : 'Submit Quiz ✓'}
+              </button>
             </div>
-            <p className="answered-count">{Object.keys(answers).length} of {questions.length} questions answered</p>
+            <p className="answered-count" role="status">{answeredCount} of {questions.length} questions answered</p>
           </section>
         )}
 

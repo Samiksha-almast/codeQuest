@@ -45,6 +45,11 @@ normally, then have the server operator promote it with
 administrators can use **Question Admin** to manage questions and create additional administrator
 accounts. Public registration always creates a regular user account.
 
+Each MCQ difficulty has three rounds, and a passing score of 60% unlocks the next round. Question
+counts increase with both difficulty and round: Basic has 5/10/15, Intermediate 10/15/20, and
+Advanced 15/20/25. Progress is saved in the current browser. Results distinguish passing scores
+from rounds that need another attempt.
+
 Coding practice runs JavaScript, Python, Java, and C++ inside the browser using WebAssembly;
 submitted code is not sent to an external execution service. Each compiler/runtime is
 downloaded from the local app server on first use and cached by the browser. The Vite dev and

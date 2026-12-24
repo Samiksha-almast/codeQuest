@@ -2,9 +2,9 @@ import mongoose from 'mongoose'
 import Question from '../models/questionModel.js'
 import { QUESTION_CATEGORIES, QUESTION_DIFFICULTIES } from '../constants/questionOptions.js'
 import questionKey from '../utils/questionKey.js'
+import { getQuizQuestionCount, isQuizRoundPassed } from '../../shared/quizRules.mjs'
 
-const QUIZ_QUESTION_COUNT = 5
-const MAX_QUIZ_ANSWERS = 20
+const MAX_QUIZ_ANSWERS = 25
 const ADMIN_LIST_LIMIT = 2000
 
 function isValidCategory(category) {
@@ -73,20 +73,29 @@ export function validateQuestionInput(body) {
 
 export async function listQuizQuestions(req, res) {
     const { category, difficulty } = req.query
+    const round = req.query.round === undefined ? 1 : Number(req.query.round)
+    const questionCount = getQuizQuestionCount(difficulty, round)
     if (!isValidCategory(category) || !isValidDifficulty(difficulty)) {
         return res.status(400).json({
             success: false,
             message: 'Choose a supported category and difficulty.',
         })
     }
+    if (!questionCount) {
+        return res.status(400).json({
+            success: false,
+            message: 'Choose a valid quiz round.',
+        })
+    }
 
     const questions = await Question.aggregate([
         { $match: { category, difficulty } },
-        { $sample: { size: QUIZ_QUESTION_COUNT } },
+        { $sample: { size: questionCount } },
         { $project: { answerIndex: 0, questionKey: 0 } },
     ])
 
     return res.status(200).json({
+        round,
         questions: questions.map(({ _id, ...question }) => ({
             id: _id.toString(),
             ...question,
@@ -96,11 +105,23 @@ export async function listQuizQuestions(req, res) {
 
 export async function submitQuiz(req, res) {
     const { category, difficulty, answers } = req.body || {}
+    const round = req.body?.round === undefined ? 1 : req.body.round
+    const expectedQuestionCount = getQuizQuestionCount(difficulty, round)
     if (!isValidCategory(category) || !isValidDifficulty(difficulty)) {
         return res.status(400).json({ success: false, message: 'Invalid quiz category or difficulty.' })
     }
-    if (!Array.isArray(answers) || answers.length < 1 || answers.length > MAX_QUIZ_ANSWERS) {
-        return res.status(400).json({ success: false, message: 'Submit between 1 and 20 quiz answers.' })
+    if (!expectedQuestionCount) {
+        return res.status(400).json({ success: false, message: 'Choose a valid quiz round.' })
+    }
+    if (
+        !Array.isArray(answers)
+        || answers.length !== expectedQuestionCount
+        || answers.length > MAX_QUIZ_ANSWERS
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: `Submit all ${expectedQuestionCount} answers for this round.`,
+        })
     }
 
     const questionIds = []
@@ -136,11 +157,14 @@ export async function submitQuiz(req, res) {
         (total, question) => total + (submittedAnswers.get(question._id.toString()) === question.answerIndex ? 1 : 0),
         0
     )
+    const percentage = Math.round((score / questions.length) * 100)
     return res.status(200).json({
         success: true,
+        round,
         score,
         total: questions.length,
-        percentage: Math.round((score / questions.length) * 100),
+        percentage,
+        passed: isQuizRoundPassed(percentage),
     })
 }
 

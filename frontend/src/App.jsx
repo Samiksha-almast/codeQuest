@@ -2,6 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { questionCategories, questionDifficulties } from './data/questionOptions.js'
 import { codingLanguages } from './data/codingOptions.js'
 import { runCodingSolution } from './lib/codeRunner.js'
+import {
+  getQuizQuestionCount,
+  isQuizRoundPassed,
+  QUIZ_PASS_PERCENTAGE,
+  QUIZ_ROUND_COUNT,
+  QUIZ_SECONDS_PER_QUESTION,
+} from '../../shared/quizRules.mjs'
 import './App.css'
 
 const AdminQuestions = lazy(() => import('./components/AdminQuestions.jsx'))
@@ -176,6 +183,10 @@ function loadStorage(key, fallback) {
   }
 }
 
+function getQuizProgressKey(user, technology, difficulty) {
+  return `${user?.email?.trim().toLowerCase() || 'guest'}:${technology}:${difficulty}`
+}
+
 function App() {
   const [page, setPage] = useState('home')
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -184,6 +195,7 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true)
   const [authSubmitting, setAuthSubmitting] = useState(false)
   const [results, setResults] = useState(() => loadStorage('cq_results', []))
+  const [quizProgress, setQuizProgress] = useState(() => loadStorage('cq_quizProgress', {}))
   const [codingResults, setCodingResults] = useState(() => loadStorage('cq_codingResults', []))
   const [codingProblems, setCodingProblems] = useState(defaultCodingProblems)
   const [codingProblemsError, setCodingProblemsError] = useState('')
@@ -206,6 +218,7 @@ function App() {
   const [questions, setQuestions] = useState([])
   const [answers, setAnswers] = useState({})
   const [questionIndex, setQuestionIndex] = useState(0)
+  const [quizRound, setQuizRound] = useState(1)
   const [timeLeft, setTimeLeft] = useState(120)
   const [lastScore, setLastScore] = useState(null)
   const [quizLoading, setQuizLoading] = useState(false)
@@ -221,6 +234,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('cq_results', JSON.stringify(results))
   }, [results])
+
+  useEffect(() => {
+    localStorage.setItem('cq_quizProgress', JSON.stringify(quizProgress))
+  }, [quizProgress])
 
   useEffect(() => {
     localStorage.setItem('cq_codingResults', JSON.stringify(codingResults))
@@ -283,6 +300,7 @@ function App() {
         body: JSON.stringify({
           category: selectedTechnology,
           difficulty: selectedDifficulty,
+          round: quizRound,
           answers: questions.map((question, index) => ({
             id: question.id,
             answerIndex: answers[index] ?? null,
@@ -298,7 +316,17 @@ function App() {
         score: response.score,
         total: response.total,
         percentage: response.percentage,
+        round: response.round,
+        passed: isQuizRoundPassed(response.percentage),
         date: new Date().toLocaleString(),
+      }
+
+      if (isQuizRoundPassed(response.percentage) && quizRound < QUIZ_ROUND_COUNT) {
+        const progressKey = getQuizProgressKey(currentUser, selectedTechnology, selectedDifficulty)
+        setQuizProgress(previous => ({
+          ...previous,
+          [progressKey]: Math.max(previous[progressKey] || 1, quizRound + 1),
+        }))
       }
 
       setLastScore(result)
@@ -310,7 +338,7 @@ function App() {
       quizSubmittingRef.current = false
       setQuizSubmitting(false)
     }
-  }, [answers, currentUser, page, questions, selectedDifficulty, selectedTechnology])
+  }, [answers, currentUser, page, questions, quizRound, selectedDifficulty, selectedTechnology])
 
   useEffect(() => {
     if (page !== 'quiz') return
@@ -377,18 +405,33 @@ function App() {
     setPage('home')
   }
 
-  async function beginQuiz(difficulty) {
+  async function beginQuiz(difficulty, requestedRound) {
+    const progressKey = getQuizProgressKey(currentUser, selectedTechnology, difficulty)
+    const unlockedRound = quizProgress[progressKey] || 1
+    const round = requestedRound ?? unlockedRound
+    if (!Number.isInteger(round) || round < 1 || round > unlockedRound || round > QUIZ_ROUND_COUNT) {
+      setQuizError('Complete the previous round with a passing score to unlock this round.')
+      return
+    }
+
     setSelectedDifficulty(difficulty)
+    setQuizRound(round)
     setQuizError('')
     setQuizLoading(true)
     try {
       const query = new URLSearchParams({
         category: selectedTechnology,
         difficulty,
+        round: String(round),
       })
       const response = await requestApi(`/api/questions?${query}`)
       if (!Array.isArray(response.questions) || response.questions.length === 0) {
         setQuizError('There are no questions for this selection yet. Please ask an administrator to add some.')
+        return
+      }
+      const expectedCount = getQuizQuestionCount(difficulty, round)
+      if (response.questions.length !== expectedCount) {
+        setQuizError(`This round needs ${expectedCount} questions, but only ${response.questions.length} are available. Please ask an administrator to add more.`)
         return
       }
 
@@ -396,7 +439,7 @@ function App() {
       setQuestions(response.questions)
       setAnswers({})
       setQuestionIndex(0)
-      setTimeLeft(120)
+      setTimeLeft(response.questions.length * QUIZ_SECONDS_PER_QUESTION)
       setLastScore(null)
       setPage('quiz')
     } catch (error) {
@@ -704,19 +747,25 @@ function App() {
             <h1>{selectedTechnology} Quiz</h1>
             <p>Choose a difficulty level to begin your quiz.</p>
             <div className="difficulty-grid">
-              {difficulties.map(level => (
-                <button
-                  className={`difficulty-card ${level.color}`}
-                  key={level.name}
-                  onClick={() => beginQuiz(level.name)}
-                  disabled={quizLoading}
-                >
-                  <span>{level.icon}</span>
-                  <h2>{level.name}</h2>
-                  <p>{level.description}</p>
-                  <strong>{quizLoading ? 'Loading questions…' : 'Start Quiz →'}</strong>
-                </button>
-              ))}
+              {difficulties.map(level => {
+                const progressKey = getQuizProgressKey(currentUser, selectedTechnology, level.name)
+                const round = quizProgress[progressKey] || 1
+                const questionCount = getQuizQuestionCount(level.name, round)
+
+                return (
+                  <button
+                    className={`difficulty-card ${level.color}`}
+                    key={level.name}
+                    onClick={() => beginQuiz(level.name)}
+                    disabled={quizLoading}
+                  >
+                    <span>{level.icon}</span>
+                    <h2>{level.name}</h2>
+                    <p>{level.description}</p>
+                    <strong>{quizLoading ? 'Loading questions…' : `Round ${round} · ${questionCount} questions`}</strong>
+                  </button>
+                )
+              })}
             </div>
             {quizError && <p className="form-error" role="alert">{quizError}</p>}
           </section>
@@ -847,7 +896,7 @@ function App() {
           <section className="content-card quiz-card">
             <div className="quiz-topline">
               <div>
-                <span className="welcome-label">{selectedTechnology} · {selectedDifficulty}</span>
+                <span className="welcome-label">{selectedTechnology} · {selectedDifficulty} · Round {quizRound}</span>
                 <h1>Knowledge Check</h1>
               </div>
               <div className={`timer ${timeLeft <= 20 ? 'timer-warning' : ''}`}>◷ {formatTime(timeLeft)}</div>
@@ -901,10 +950,15 @@ function App() {
 
         {page === 'result' && lastScore && (
           <section className="content-card result-card">
-            <div className="large-icon">🏆</div>
-            <span className="welcome-label">QUIZ COMPLETED</span>
-            <h1>Well done, {currentUser?.name}!</h1>
-            <p>Your {selectedTechnology} {selectedDifficulty} quiz result</p>
+            <div className="large-icon">{lastScore.passed ? '🎉' : '📘'}</div>
+            <span className="welcome-label">{lastScore.passed ? 'ROUND PASSED' : 'KEEP PRACTICING'}</span>
+            <h1>{lastScore.passed ? `Great work, ${currentUser?.name || 'learner'}!` : 'You can improve with practice.'}</h1>
+            <p>
+              {lastScore.passed
+                ? `You passed Round ${lastScore.round} with ${lastScore.percentage}%.`
+                : `You need at least ${QUIZ_PASS_PERCENTAGE}% to pass Round ${lastScore.round}. Review the questions and try again.`}
+            </p>
+            {quizError && <p className="form-error" role="alert">{quizError}</p>}
             <div className="score-circle">
               <strong>{lastScore.percentage}%</strong>
               <span>Your Score</span>
@@ -915,7 +969,25 @@ function App() {
               <div><strong>{lastScore.total}</strong><span>Total</span></div>
             </div>
             <div className="result-actions">
-              <button className="primary-button" onClick={() => setPage('dashboard')}>Back to Dashboard</button>
+              {lastScore.passed && lastScore.round < QUIZ_ROUND_COUNT ? (
+                <button
+                  className="primary-button"
+                  onClick={() => beginQuiz(selectedDifficulty, lastScore.round + 1)}
+                  disabled={quizLoading}
+                >
+                  {quizLoading ? 'Loading questions…' : `Start Round ${lastScore.round + 1} →`}
+                </button>
+              ) : !lastScore.passed ? (
+                <button
+                  className="primary-button"
+                  onClick={() => beginQuiz(selectedDifficulty, lastScore.round)}
+                  disabled={quizLoading}
+                >
+                  {quizLoading ? 'Loading questions…' : `Try Round ${lastScore.round} Again`}
+                </button>
+              ) : (
+                <button className="primary-button" onClick={() => setPage('dashboard')}>All rounds complete · Dashboard</button>
+              )}
               <button className="secondary-button" onClick={() => setPage('results')}>View My Results</button>
             </div>
           </section>
@@ -939,7 +1011,7 @@ function App() {
                 {userResults.map(result => (
                   <article className="result-row" key={result.id}>
                     <div>
-                      <strong>{result.technology} · {result.difficulty}</strong>
+                      <strong>{result.technology} · {result.difficulty} · Round {result.round || 1}</strong>
                       <small>{result.date}</small>
                     </div>
                     <span>{result.score}/{result.total}</span>

@@ -1616,7 +1616,7 @@ button {
   }
 }
 
- 
+
 
 :root {
   color-scheme: dark;
@@ -1637,7 +1637,7 @@ button {
   --cq-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
 }
 
- 
+
 
 * {
   box-sizing: border-box;
@@ -1671,7 +1671,7 @@ p {
   color: var(--cq-muted);
 }
 
- 
+
 
 .top-navbar {
   background: rgba(11, 16, 32, 0.88);
@@ -1714,7 +1714,7 @@ p {
   background: var(--cq-primary-hover);
 }
 
- 
+
 
 .technology-sidebar {
   background: var(--cq-surface);
@@ -1752,7 +1752,7 @@ p {
   border-color: var(--cq-primary);
 }
 
- 
+
 
 .page-container {
   max-width: 1120px;
@@ -1798,7 +1798,7 @@ p {
   color: var(--cq-text);
 }
 
- 
+
 
 .primary-button {
   background: linear-gradient(135deg, #8065ff, #6746e8);
@@ -1831,7 +1831,7 @@ p {
   color: #a997ff;
 }
 
- 
+
 
 .feature-card {
   background: var(--cq-surface);
@@ -1856,7 +1856,7 @@ p {
   background: var(--cq-surface-soft);
 }
 
- 
+
 
 .dashboard-stats div,
 .technology-card,
@@ -1892,7 +1892,7 @@ p {
   background: var(--cq-surface);
 }
 
- 
+
 
 .auth-form label {
   color: var(--cq-muted);
@@ -1919,7 +1919,7 @@ p {
   color: var(--cq-muted);
 }
 
- 
+
 
 .timer {
   background: rgba(128, 101, 255, 0.15);
@@ -1965,7 +1965,7 @@ p {
   background: var(--cq-primary);
 }
 
- 
+
 
 .score-circle {
   background: rgba(128, 101, 255, 0.14);
@@ -1993,7 +1993,7 @@ p {
   color: var(--cq-muted);
 }
 
- 
+
 
 .bottom-message {
   background: linear-gradient(
@@ -2010,7 +2010,7 @@ p {
   color: var(--cq-muted);
 }
 
- 
+
 
 button:focus-visible,
 input:focus-visible {
@@ -2018,7 +2018,7 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
- 
+
 
 @media (prefers-reduced-motion: reduce)  {
   *,
@@ -2027,5 +2027,77 @@ input:focus-visible {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+
+
+:root {
+  --cq-muted: #b4bfd8;
+  --cq-cyan-soft: rgba(66, 217, 232, 0.12);
+  --cq-violet-soft: rgba(128, 101, 255, 0.12);
+}
+
+
+.content-card,
+.feature-card,
+.technology-card,
+.difficulty-card,
+.dashboard-stats div {
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+
+.technology-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.technology-card:hover {
+  border-color: var(--cq-cyan);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.22),
+    0 0 18px rgba(66, 217, 232, 0.08);
+}
+
+
+.feature-card:hover {
+  box-shadow: var(--cq-shadow);
+}
+
+
+.dashboard-stats div:hover {
+  transform: translateY(-3px);
+  border-color: rgba(66, 217, 232, 0.45);
+}
+
+
+.technology-card:focus-visible,
+.feature-card:focus-visible,
+.difficulty-card:focus-visible {
+  outline: 2px solid var(--cq-cyan);
+  outline-offset: 4px;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .content-card,
+  .feature-card,
+  .technology-card,
+  .difficulty-card,
+  .dashboard-stats div {
+    transition: none;
+  }
+
+  .technology-card:hover,
+  .feature-card:hover,
+  .difficulty-card:hover,
+  .dashboard-stats div:hover {
+    transform: none;
   }
 }

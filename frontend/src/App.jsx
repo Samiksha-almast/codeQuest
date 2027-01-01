@@ -164,6 +164,29 @@ const questionBank = {
       { question: 'What is a MongoDB transaction used for?', options: ['Executing multiple operations as one atomic unit', 'Compressing image files', 'Creating database users only', 'Sorting fields alphabetically'], answer: 0 },
     ],
   },
+  Java: {
+    Basic: [
+      { question: 'Who developed Java?', options: ['Dennis Ritchie', 'James Gosling', 'Bjarne Stroustrup', 'Guido van Rossum'], answer: 1 },
+      { question: 'Which keyword is used to create a class in Java?', options: ['function', 'define', 'class', 'struct'], answer: 2 },
+      { question: 'Which method is the entry point of a Java application?', options: ['start()', 'main()', 'run()', 'init()'], answer: 1 },
+      { question: 'Which symbol ends most Java statements?', options: ['.', ':', ';', ','], answer: 2 },
+      { question: 'Which data type stores true or false values?', options: ['int', 'String', 'boolean', 'char'], answer: 2 },
+    ],
+    Intermediate: [
+      { question: 'Which keyword is used to inherit a class in Java?', options: ['implements', 'extends', 'inherits', 'super'], answer: 1 },
+      { question: 'What is method overloading?', options: ['Using multiple methods with the same name but different parameters', 'Replacing a class', 'Deleting methods', 'Calling a method repeatedly'], answer: 0 },
+      { question: 'Which collection does not allow duplicate elements?', options: ['ArrayList', 'LinkedList', 'HashSet', 'Vector'], answer: 2 },
+      { question: 'Which keyword refers to the current object?', options: ['super', 'this', 'static', 'final'], answer: 1 },
+      { question: 'What is the purpose of a constructor?', options: ['Destroy an object', 'Initialize an object', 'Import a package', 'Handle exceptions'], answer: 1 },
+    ],
+    Advanced: [
+      { question: 'What is the main purpose of the Java Virtual Machine (JVM)?', options: ['Compile HTML', 'Execute Java bytecode', 'Manage databases', 'Design user interfaces'], answer: 1 },
+      { question: 'Which keyword prevents a method from being overridden?', options: ['static', 'private', 'final', 'abstract'], answer: 2 },
+      { question: 'What is the purpose of the synchronized keyword?', options: ['Control concurrent access to shared resources', 'Create a new thread', 'Stop garbage collection', 'Import external libraries'], answer: 0 },
+      { question: 'Which interface is commonly used to define a task for a thread?', options: ['Serializable', 'Runnable', 'Comparable', 'Cloneable'], answer: 1 },
+      { question: 'What does the volatile keyword help ensure?', options: ['Object immutability', 'Visibility of variable updates across threads', 'Automatic exception handling', 'Method overloading'], answer: 1 },
+    ],
+  },
 
 
 }

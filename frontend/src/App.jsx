@@ -86,10 +86,34 @@ const questionBank = {
     ],
     Advanced: [
       { question: 'What is a closure?', options: ['A loop', 'A function retaining access to its lexical scope', 'A class constructor', 'A browser event'], answer: 1 },
-      { question: 'Which method waits for all promises to settle successfully or fail?', options: ['Promise.all()', 'Promise.race()', 'Promise.resolve()', 'Promise.any()'], answer: 0 },
+      { question: 'Which method waits for all promises to fulfill, or rejects if one rejects?', options: ['Promise.all()', 'Promise.race()', 'Promise.resolve()', 'Promise.any()'], answer: 0 },
       { question: 'What does the event loop coordinate?', options: ['CSS rendering only', 'Synchronous code and queued asynchronous callbacks', 'Database tables', 'HTML tags'], answer: 1 },
       { question: 'What does Object.freeze() do?', options: ['Deletes an object', 'Prevents changes to an object itself', 'Copies an object deeply', 'Converts it to JSON'], answer: 1 },
       { question: 'What is the result of typeof null?', options: ['null', 'undefined', 'object', 'boolean'], answer: 2 },
+    ],
+  },
+
+  React: {
+    Basic: [
+      { question: 'What is React?', options: ['A JavaScript library', 'A database', 'An operating system', 'A programming language'], answer: 0 },
+      { question: 'Who developed React?', options: ['Google', 'Facebook (Meta)', 'Microsoft', 'Amazon'], answer: 1 },
+      { question: 'What is JSX?', options: ['JavaScript XML', 'Java Syntax Extension', 'JSON XML', 'JavaScript Extra'], answer: 0 },
+      { question: 'Which method creates a React root?', options: ['React.start()', 'ReactDOM.createRoot()', 'React.run()', 'React.renderPage()'], answer: 1 },
+      { question: 'Which hook manages state in a functional component?', options: ['useEffect', 'useState', 'useRef', 'useMemo'], answer: 1 },
+    ],
+    Intermediate: [
+      { question: 'What are props in React?', options: ['Internal component state', 'Data passed between components', 'CSS properties', 'Database records'], answer: 1 },
+      { question: 'What does useEffect handle?', options: ['Side effects in components', 'Only CSS styling', 'Database creation', 'HTML compilation'], answer: 0 },
+      { question: 'Why are keys used when rendering lists?', options: ['To style list items', 'To identify elements between renders', 'To create new components', 'To store passwords'], answer: 1 },
+      { question: 'What is a controlled component?', options: ['A component controlled by CSS', 'A form element whose value is managed by React state', 'A component without props', 'A component that cannot update'], answer: 1 },
+      { question: 'How do you pass a function to a child component?', options: ['Through props', 'Through HTML comments', 'Through CSS', 'Through localStorage only'], answer: 0 },
+    ],
+    Advanced: [
+      { question: 'What is React reconciliation?', options: ['Comparing virtual DOM changes to update the UI', 'Connecting React to a database', 'Compiling CSS files', 'Creating API endpoints'], answer: 0 },
+      { question: 'What does useMemo help optimize?', options: ['Component styling', 'Expensive recalculations', 'Network security', 'HTML structure'], answer: 1 },
+      { question: 'What is the purpose of React.lazy()?', options: ['Lazy loading components', 'Deleting unused components', 'Managing application state', 'Creating CSS animations'], answer: 0 },
+      { question: 'What is the purpose of useCallback?', options: ['Memoizing function references', 'Creating new HTML elements', 'Fetching database records', 'Replacing useState'], answer: 0 },
+      { question: 'What is the purpose of Error Boundaries?', options: ['Handling rendering errors in descendant components', 'Validating CSS properties', 'Managing database connections', 'Handling every asynchronous error automatically'], answer: 0 },
     ],
   },
 }
@@ -181,6 +205,7 @@ function App() {
   }, [page, timeLeft])
 
   const currentQuestion = questions[questionIndex]
+
   const userResults = results.filter(
     result => result.email === currentUser?.email
   )
@@ -235,6 +260,7 @@ function App() {
         name: newUser.name,
         email: newUser.email,
       })
+
       setPage('dashboard')
       setName('')
       setEmail('')
@@ -257,6 +283,7 @@ function App() {
       name: existingUser.name,
       email: existingUser.email,
     })
+
     setPage('dashboard')
     setPassword('')
   }

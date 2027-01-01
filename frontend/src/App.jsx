@@ -213,6 +213,31 @@ const questionBank = {
     ],
   },
 
+
+  Bootstrap: {
+    Basic: [
+      { question: 'What is Bootstrap?', options: ['A JavaScript runtime', 'A front-end framework for building responsive websites', 'A database management system', 'A programming language'], answer: 1 },
+      { question: 'Which class creates a responsive fixed-width or fluid-width container?', options: ['.container', '.wrapper-fluid-only', '.box', '.section'], answer: 0 },
+      { question: 'Which class is commonly used to create a primary button?', options: ['.button-primary', '.btn-primary', '.primary-btn', '.button-blue'], answer: 1 },
+      { question: 'Which class starts a Bootstrap grid row?', options: ['.grid-row', '.columns', '.row', '.container-row'], answer: 2 },
+      { question: 'Which class adds a success-colored background to an element?', options: ['.bg-success', '.background-green', '.success-bg-color', '.color-success'], answer: 0 },
+    ],
+    Intermediate: [
+      { question: 'In Bootstrap 5, which breakpoint prefix targets screens that are at least 768px wide by default?', options: ['sm', 'md', 'lg', 'xl'], answer: 1 },
+      { question: 'What is the purpose of the .g-3 class on a Bootstrap row?', options: ['Set the row to three columns', 'Apply a gutter size between columns', 'Make the row three times wider', 'Hide the third column'], answer: 1 },
+      { question: 'Which attribute activates a collapsible Bootstrap component in Bootstrap 5?', options: ['data-toggle', 'data-bs-toggle', 'bootstrap-toggle', 'aria-toggle'], answer: 1 },
+      { question: 'Which utility class hides an element on all screen sizes?', options: ['.invisible-only', '.d-none', '.hide-all', '.display-zero'], answer: 1 },
+      { question: 'Which class makes a navbar expand at the large breakpoint?', options: ['.navbar-expand-lg', '.navbar-large', '.nav-expand-xl', '.navbar-responsive-lg'], answer: 0 },
+    ],
+    Advanced: [
+      { question: 'Which approach is used to customize Bootstrap Sass variables before compiling the framework?', options: ['Override variables before importing Bootstrap Sass', 'Edit the browser cache', 'Add variables after the compiled CSS has loaded', 'Rename the Bootstrap JavaScript file'], answer: 0 },
+      { question: 'What does the .visually-hidden class do?', options: ['Removes an element from the accessibility tree', 'Hides content visually while keeping it available to screen readers', 'Makes text transparent but keeps its layout only', 'Disables keyboard focus for the page'], answer: 1 },
+      { question: 'Which Bootstrap 5 component is designed to display content in a layer above the page, with a backdrop?', options: ['Breadcrumb', 'Pagination', 'Modal', 'Progress'], answer: 2 },
+      { question: 'Which Bootstrap utility applies responsive display behavior at the medium breakpoint and above?', options: ['.d-md-flex', '.display-md-flex-only', '.flex-medium', '.md-display-flex'], answer: 0 },
+      { question: 'Which statement about Bootstrap 5 JavaScript plugins is correct?', options: ['They require jQuery in every setup', 'They can be used with data attributes and do not require jQuery', 'They only work when Sass is enabled', 'They replace the browser DOM API'], answer: 1 },
+    ],
+  },
+
   Python: {
     Basic: [
       { question: 'Who created the Python programming language?', options: ['James Gosling', 'Guido van Rossum', 'Dennis Ritchie', 'Brendan Eich'], answer: 1 },

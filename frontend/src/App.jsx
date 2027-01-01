@@ -141,6 +141,31 @@ const questionBank = {
     ],
   },
 
+  MongoDB: {
+    Basic: [
+      { question: 'What type of database is MongoDB?', options: ['Relational database', 'NoSQL document database', 'Graph database only', 'Spreadsheet application'], answer: 1 },
+      { question: 'How does MongoDB store records?', options: ['In tables and rows', 'In documents inside collections', 'In HTML pages', 'In text files only'], answer: 1 },
+      { question: 'Which format is commonly used to represent MongoDB documents?', options: ['BSON', 'CSV', 'XML only', 'CSS'], answer: 0 },
+      { question: 'What is a collection in MongoDB?', options: ['A group of databases', 'A group of documents', 'A single field', 'A database user'], answer: 1 },
+      { question: 'Which shell command displays the available databases?', options: ['show databases', 'list tables', 'display collections', 'db.showAll()'], answer: 0 },
+    ],
+    Intermediate: [
+      { question: 'Which method inserts one document into a collection?', options: ['insertOne()', 'addRow()', 'pushDocument()', 'createRecord()'], answer: 0 },
+      { question: 'Which method finds documents that match a query?', options: ['find()', 'searchRows()', 'selectAll()', 'matchDocuments()'], answer: 0 },
+      { question: 'What does the $set operator do in an update operation?', options: ['Deletes a document', 'Sets the value of a field', 'Sorts a collection', 'Creates an index'], answer: 1 },
+      { question: 'Which method updates a single matching document?', options: ['updateOne()', 'replaceAll()', 'modifyCollection()', 'changeOne()'], answer: 0 },
+      { question: 'What is the purpose of an index in MongoDB?', options: ['To improve query performance', 'To encrypt every document', 'To increase document size', 'To replace collections'], answer: 0 },
+    ],
+    Advanced: [
+      { question: 'What is the purpose of the aggregation pipeline?', options: ['To process and transform documents through stages', 'To create user passwords', 'To start the MongoDB server', 'To convert collections into HTML'], answer: 0 },
+      { question: 'Which stage filters documents in an aggregation pipeline?', options: ['$group', '$match', '$sort', '$project'], answer: 1 },
+      { question: 'What does a compound index contain?', options: ['Multiple indexed fields', 'Only one collection', 'A backup of the database', 'Multiple database servers'], answer: 0 },
+      { question: 'What is a replica set designed to provide?', options: ['High availability and redundancy', 'CSS styling for documents', 'Automatic schema generation only', 'A replacement for queries'], answer: 0 },
+      { question: 'What is a MongoDB transaction used for?', options: ['Executing multiple operations as one atomic unit', 'Compressing image files', 'Creating database users only', 'Sorting fields alphabetically'], answer: 0 },
+    ],
+  },
+
+
 }
 
 const fallbackQuestions = {

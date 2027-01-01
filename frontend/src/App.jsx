@@ -189,6 +189,30 @@ const questionBank = {
   },
 
 
+  'C++': {
+    Basic: [
+      { question: 'Who is credited with creating C++?', options: ['James Gosling', 'Bjarne Stroustrup', 'Dennis Ritchie', 'Guido van Rossum'], answer: 1 },
+      { question: 'Which header is commonly used for input and output in C++?', options: ['<stdio.h>', '<iostream>', '<string.h>', '<math.h>'], answer: 1 },
+      { question: 'Which operator is used with cout to send output?', options: ['>>', '<<', '==', '&&'], answer: 1 },
+      { question: 'Which keyword declares an integer variable?', options: ['integer', 'number', 'int', 'real'], answer: 2 },
+      { question: 'Which function is the usual entry point of a C++ program?', options: ['start()', 'main()', 'run()', 'begin()'], answer: 1 },
+    ],
+    Intermediate: [
+      { question: 'What is function overloading in C++?', options: ['Defining functions with the same name but different parameter lists', 'Calling a function repeatedly', 'Using a function in another file only', 'Renaming a function at runtime'], answer: 0 },
+      { question: 'Which concept allows a derived class to inherit members from a base class?', options: ['Encapsulation', 'Inheritance', 'Compilation', 'Abstraction'], answer: 1 },
+      { question: 'What does a constructor do?', options: ['Initializes an object when it is created', 'Deletes an object', 'Prints a class definition', 'Imports a header file'], answer: 0 },
+      { question: 'Which STL container stores elements in a dynamic array?', options: ['std::map', 'std::set', 'std::vector', 'std::stack'], answer: 2 },
+      { question: 'Which symbol is used to access a member through a pointer to an object?', options: ['.', '->', '::', '&'], answer: 1 },
+    ],
+    Advanced: [
+      { question: 'What is the purpose of a virtual function in C++?', options: ['Enable runtime polymorphism through dynamic dispatch', 'Prevent a class from being created', 'Allocate memory on the stack only', 'Make a function execute at compile time'], answer: 0 },
+      { question: 'What is RAII in C++?', options: ['Resource management tied to object lifetime', 'A method for sorting arrays', 'A runtime type of inheritance', 'A special loop construct'], answer: 0 },
+      { question: 'What does std::move typically enable?', options: ['A move operation by casting to an rvalue reference', 'A deep copy of every object', 'Automatic garbage collection', 'Thread synchronization'], answer: 0 },
+      { question: 'What is the purpose of a pure virtual function?', options: ['To make a class abstract when declared appropriately', 'To make a function private', 'To force inline compilation', 'To allocate an object dynamically'], answer: 0 },
+      { question: 'Which smart pointer type expresses exclusive ownership of a dynamically allocated object?', options: ['std::shared_ptr', 'std::weak_ptr', 'std::unique_ptr', 'std::auto_ptr'], answer: 2 },
+    ],
+  },
+
   Python: {
     Basic: [
       { question: 'Who created the Python programming language?', options: ['James Gosling', 'Guido van Rossum', 'Dennis Ritchie', 'Brendan Eich'], answer: 1 },

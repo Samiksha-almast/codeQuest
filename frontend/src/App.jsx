@@ -189,6 +189,30 @@ const questionBank = {
   },
 
 
+  Python: {
+    Basic: [
+      { question: 'Who created the Python programming language?', options: ['James Gosling', 'Guido van Rossum', 'Dennis Ritchie', 'Brendan Eich'], answer: 1 },
+      { question: 'Which file extension is commonly used for Python files?', options: ['.java', '.html', '.py', '.css'], answer: 2 },
+      { question: 'Which function displays output in Python?', options: ['echo()', 'print()', 'show()', 'writeLine()'], answer: 1 },
+      { question: 'Which symbol starts a single-line comment in Python?', options: ['//', '<!--', '#', '/*'], answer: 2 },
+      { question: 'Which of these is a valid Python data type?', options: ['int', 'numberOnly', 'characterArray', 'decimalText'], answer: 0 },
+    ],
+    Intermediate: [
+      { question: 'Which keyword is used to define a function in Python?', options: ['func', 'function', 'def', 'define'], answer: 2 },
+      { question: 'What does a list comprehension provide?', options: ['A concise way to create lists', 'A way to define classes only', 'A method to install packages', 'A way to stop loops'], answer: 0 },
+      { question: 'Which statement is used to handle exceptions?', options: ['try and except', 'if and else', 'for and while', 'def and return'], answer: 0 },
+      { question: 'What does the append() method do to a list?', options: ['Removes the first item', 'Adds an item to the end', 'Sorts all items', 'Clears the list'], answer: 1 },
+      { question: 'Which built-in function returns the number of items in a collection?', options: ['count()', 'size()', 'length()', 'len()'], answer: 3 },
+    ],
+    Advanced: [
+      { question: 'What is a Python generator primarily used for?', options: ['Producing values lazily on demand', 'Creating database tables', 'Compiling Python to Java', 'Styling terminal output'], answer: 0 },
+      { question: 'What does the Global Interpreter Lock (GIL) affect in CPython?', options: ['Access to Python bytecode execution by threads', 'The number of variables in a program', 'The size of Python source files', 'The ability to define classes'], answer: 0 },
+      { question: 'What is the purpose of a context manager used with the with statement?', options: ['Managing setup and cleanup of resources', 'Creating a new Python interpreter', 'Converting lists into tuples', 'Declaring global variables'], answer: 0 },
+      { question: 'Which special method is called to create and return an iterator from an iterable?', options: ['__next__()', '__iter__()', '__call__()', '__init__()'], answer: 1 },
+      { question: 'What does asyncio primarily support?', options: ['Asynchronous programming using an event loop', 'Automatic database normalization', 'Parallel execution of every CPU instruction', 'Static type compilation'], answer: 0 },
+    ],
+  },
+
 }
 
 const fallbackQuestions = {
@@ -1013,3 +1037,4 @@ function App() {
 }
 
 export default App
+

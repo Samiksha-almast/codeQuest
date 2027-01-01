@@ -116,6 +116,31 @@ const questionBank = {
       { question: 'What is the purpose of Error Boundaries?', options: ['Handling rendering errors in descendant components', 'Validating CSS properties', 'Managing database connections', 'Handling every asynchronous error automatically'], answer: 0 },
     ],
   },
+
+  'Node.js': {
+    Basic: [
+      { question: 'What is Node.js?', options: ['A JavaScript runtime environment', 'A database', 'A CSS framework', 'An operating system'], answer: 0 },
+      { question: 'Who created Node.js?', options: ['Brendan Eich', 'Ryan Dahl', 'James Gosling', 'Mark Zuckerberg'], answer: 1 },
+      { question: 'Which JavaScript engine does Node.js use?', options: ['SpiderMonkey', 'JavaScriptCore', 'V8', 'Chakra'], answer: 2 },
+      { question: 'Which command checks the installed Node.js version?', options: ['node --version', 'npm --install', 'node --start', 'version node'], answer: 0 },
+      { question: 'What is npm primarily used for?', options: ['Editing code', 'Managing packages and dependencies', 'Designing web pages', 'Creating databases'], answer: 1 },
+    ],
+    Intermediate: [
+      { question: 'Which built-in module can create an HTTP server?', options: ['fs', 'http', 'path', 'events'], answer: 1 },
+      { question: 'In CommonJS, what does require() do?', options: ['Loads a module', 'Starts a server', 'Deletes a file', 'Creates a database'], answer: 0 },
+      { question: 'Which global object provides information about the current Node.js process?', options: ['window', 'document', 'process', 'browser'], answer: 2 },
+      { question: 'Which fs method reads a file asynchronously?', options: ['fs.readFile()', 'fs.readFileSync()', 'fs.openSync()', 'fs.closeSync()'], answer: 0 },
+      { question: 'What information is commonly stored in package.json?', options: ['Project metadata and dependencies', 'Only image files', 'Operating system settings', 'Browser bookmarks'], answer: 0 },
+    ],
+    Advanced: [
+      { question: 'What is the event loop responsible for in Node.js?', options: ['Managing asynchronous callbacks and tasks', 'Compiling CSS', 'Rendering HTML pages', 'Creating database tables'], answer: 0 },
+      { question: 'What does process.nextTick() do?', options: ['Queues a callback to run before the event loop continues', 'Stops the process', 'Creates a worker thread', 'Deletes the current module'], answer: 0 },
+      { question: 'What is a stream in Node.js?', options: ['A way to process data incrementally in chunks', 'A database schema', 'A CSS animation', 'A type of variable'], answer: 0 },
+      { question: 'Which built-in module provides worker threads?', options: ['worker_threads', 'http', 'path', 'readline'], answer: 0 },
+      { question: 'When does Promise.all() fulfill?', options: ['When all input promises fulfill', 'As soon as the first promise fulfills', 'Only when all promises reject', 'After a fixed timeout'], answer: 0 },
+    ],
+  },
+
 }
 
 const fallbackQuestions = {
